@@ -1,5 +1,6 @@
 """Check the guide against the same local exports used by the live and offline boards."""
 
+import base64
 import json
 import shutil
 import subprocess
@@ -21,6 +22,16 @@ def snapshot():
     data = json.loads(payload)
     json.dumps(data, allow_nan=False)
     return data
+
+
+def test_briefing_pdf_matches_offline_copy():
+    guide = app.briefing_guide()
+    assert guide.media_type == "application/pdf"
+    assert guide.body.startswith(b"%PDF-")
+    assert 'href="/briefing-guide.pdf"' in (BOARD / "page.html").read_text()
+    page = (BOARD / "kernel_board_snapshot.html").read_text()
+    encoded = page.split('href="data:application/pdf;base64,', 1)[1].split('"', 1)[0]
+    assert base64.b64decode(encoded, validate=True) == guide.body
 
 
 def test_guide_matches_exported_models(snapshot):

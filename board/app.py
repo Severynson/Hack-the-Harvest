@@ -188,6 +188,11 @@ def story_js():
     return Response(Path(__file__).with_name("story.js").read_bytes(), media_type="text/javascript")
 
 
+@app.get("/briefing-guide.pdf")
+def briefing_guide():
+    return Response(Path(__file__).with_name("briefing-guide.pdf").read_bytes(), media_type="application/pdf")
+
+
 @app.get("/map.js")
 def map_js():
     return Response(Path(__file__).with_name("map.js").read_bytes(), media_type="text/javascript")

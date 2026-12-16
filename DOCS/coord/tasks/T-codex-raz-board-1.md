@@ -4,3 +4,4 @@ Depends on: raz/board-edits at 7127ffa. The user requested delivery on this bran
 Done when: model equations, IDs and metrics are checked against code and exports, guide tests and desktop and mobile checks pass, and the offline snapshot is rebuilt.
 Status: done
 Additional scope: board/map.js for the first-load tour interrupting the requested briefing.
+Additional scope: board/app.py and board/briefing-guide.pdf for the main page guide and the corresponding speaker notes.

@@ -8,6 +8,7 @@ this. Rerun it (and republish the file) after new model results land.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -45,6 +46,8 @@ def main(out: Path = HERE / "kernel_board_snapshot.html") -> Path:
             "if(k in window.__SNAP)return Promise.resolve(new Response(JSON.stringify(window.__SNAP[k]),"
             "{headers:{'Content-Type':'application/json'}}));return real(u,o)}})();</script>")
     page = (HERE / "page.html").read_text()
+    guide = base64.b64encode(app.briefing_guide().body).decode("ascii")
+    page = page.replace('href="/briefing-guide.pdf"', f'download="briefing-guide.pdf" href="data:application/pdf;base64,{guide}"')
     map_js = (HERE / "map.js").read_text().replace("</script", "<\\/script")
     sat_js = (HERE / "satellite.min.js").read_text().replace("</script", "<\\/script")
     page = page.replace('<script src="/satellite.min.js"></script>', "<script>" + sat_js + "</script>")
