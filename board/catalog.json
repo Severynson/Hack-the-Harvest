@@ -69,7 +69,7 @@
    "tier": "A",
    "crop": "grain",
    "name": "FSA ratio, 3-year",
-   "how": "Like A-G1, with the median ratio of the last three years, so one odd year can't throw it off.",
+   "how": "Use the median NASS/FSA ratio from the previous three years when current FSA grain acres are positive and 0.25 ≤ ratio ≤ 4.0. Otherwise use last year's NASS final.",
    "features": [
     "FSA grain-intended acres",
     "3-year median ratio"
@@ -118,7 +118,7 @@
    "crop": "grain",
    "headline": true,
    "name": "FSA ratio, national reconciliation",
-   "how": "A-G3's state split scaled to one national FSA x NASS/FSA ratio total.",
+   "how": "Scale only A-G3's FSA states to their combined FSA acreage times the median historical ratio of NASS to FSA totals for those states. Fallback states keep last year's final acres.",
    "features": [
     "FSA grain-intended acres",
     "3-year median ratio",
@@ -504,7 +504,7 @@
    "crop": "silage",
    "headline": true,
    "name": "Smoothed level + drought chopping",
-   "how": "Smoothed state level plus chopping from NASS's in-season yield shortfall x last year's final grain acres. Never NASS's acreage forecast.",
+   "how": "Smooth the log of drought-adjusted silage acres. Add γ × max(0, yield shortfall − 0.10) × last year's final grain acres. The threshold is fixed. Fit α first, then γ, using past years only.",
    "features": [
     "smoothed state level",
     "NASS yield shortfall",

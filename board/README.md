@@ -7,7 +7,7 @@ nothing reruns. It needs no GPU, no language model and no network.
 ```bash
 # from the repository root, with the project environment
 uv pip install --python .venv/bin/python -r requirements.txt fastapi uvicorn   # once
-.venv/bin/python board/app.py                                                  # http://localhost:7870
+PROJ_NETWORK=OFF .venv/bin/python board/app.py                                 # http://localhost:7870
 ```
 
 Press **Refresh** on the page after a model finishes a run.
@@ -51,8 +51,9 @@ Press **Refresh** on the page after a model finishes a run.
 - **How the models work**: the three models we use (grain, silage, satellite field check), each with how it
   works in three steps, why it was picked, and what it is strong and weak at. Below them, every other model on the
   board, sorted into plain-English groups ("Start from FSA reports", "Learn from many signals", ...). Each group shows
-  its best member against ours over the years both were tested, and a verdict. The text is in `board/explain.json`
-  (served at `/api/explain`); the numbers are computed from the backtests. A new model with no group is listed under
+  the alternative with the most shared years, breaking ties by lower mean state error. Both bars identify the
+  exported models and use the same pre-holdout years. The text is in `board/explain.json`
+  (served at `/api/explain`). A new model with no group is listed under
   "Not yet in a group" until it is added to a group's `members`.
 - **Tier A / B**: the planned candidates from the tier plan (`board/catalog.json`), grouped by tier
   and crop, under the "bars to clear" (NASS's November forecast, same as last year, our current
@@ -155,8 +156,8 @@ into a new Docker Space and `SPACE_README.md` as its `README.md`.
 (silage) graded once against NASS's 2025 final acres, next to a "same as last year" baseline (each
 state's NASS final for the year before, from the same file). Errors use the leaderboard formula
 (`errors_from_predictions`), so numbers match it. It also gives per-state 2025 misses, silage share
-of corn acres, error by year 2012-2025 and the Sep/Oct/Nov lead-time curve. The 2025 replay has no
-stored 80% ranges, so `lo80`, `hi80`, `inside80` and `inside80_rate` are null ("—").
+of corn acres, error by year 2012-2025 and the Sep/Oct/Nov lead-time curve. The board reads 2025 intervals from
+`test_models/intervals2025/out` when available.
 
 **Silage acres by county, 2026 (Map tab, "Our forecast").** Not a county model: each state's 2026
 silage forecast from the headline model (B-S6, with its 80% range) is split by the share of that
@@ -165,3 +166,27 @@ state's corn-for-silage acres each county had in the 2022 Census of Agriculture.
 and served by `board/extras.py` as `county.silage_2026` (`{fips: [acres, lo80, hi80, share, estimated]}`).
 Counties USDA withheld ("(D)") share the state's leftover Census acres by their 2022 corn-for-grain
 acres (shown with ≈); withheld counties with no grain number stay empty ("—").
+
+## Reproducing the model guide
+
+Run `.venv/bin/python board/export_static.py` from the repository root, then
+`.venv/bin/python -m pytest -q tests/test_board_guide.py`. The export uses local projection data
+and rejects non-finite numbers. Node runs the comparison checks. Performance comes from the
+tracked exports. Exact copies of the same state prediction count once.
+
+- **Grain** uses A-G3's inclusive ratio bounds of 0.25 and 4.0. A-G9 reconciles only the states
+  that passed those checks and have positive current FSA acres. See `guarded` in
+  `test_models/ownModels/grain/run.py` and `national_reconciliation` in
+  `test_models/variations/grain_variants/run.py` at submission commit `9541532`.
+- **Silage** uses `SC_B` in `test_models/variations/silage_combos/run.py` and
+  `kernelag/silage_level.py` at the same commit. The fixed threshold is 0.10. The 2026
+  parameter row in `test_models/variations/silage_combos/out/params.csv` can be checked with
+  `git show 9541532:test_models/variations/silage_combos/out/params.csv | grep '^SC_B,nov,2026,'`.
+  The board uses the published 6,259,600-acre US total. The notebook on `main` at `b340340`
+  shifts a table ending in 2025 before adding the 2026 row, losing the prior grain acreage
+  for that forecast. Reindex through 2026 before shifting to reproduce the board's drought term.
+- **Baseline comparisons** average annual state errors over 2013–2024. The board export starts
+  in 2012, so copying the prior year first becomes possible in 2013. The separate 2025 holdout
+  stays out of these averages and win counts.
+- **Field calls** use `board/fieldrule.py` and `board/fields_md.json`. Each observation is one
+  labeled field in one year. The Maryland sample includes repeat visits to the same fields.

@@ -292,7 +292,8 @@ def load_plugins():
         columns = ["model", "target", "year", "state_error_pct", "us_error_pct", "n_states", "metric", "asof"]
         bt = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=columns)
         if "state_error_pct" not in bt and {"actual", "predicted"} <= set(bt.columns):
-            bt = errors_from_predictions(bt)
+            # Some exports repeat an identical state prediction for the same date.
+            bt = errors_from_predictions(bt.drop_duplicates())
             bt["metric"] = "computed from predictions"
         bt = bt.reindex(columns=columns)
         bt["metric"] = bt["metric"].fillna("stored per year")
@@ -396,7 +397,7 @@ def state_predictions() -> pd.DataFrame:
         return pd.DataFrame(columns=["model_id", "target", "year", "state", "actual", "predicted", "asof"])
     out = pd.concat(frames, ignore_index=True)[["model_id", "target", "year", "state", "actual", "predicted", "asof"]]
     out["state"] = out["state"].map(state_code)
-    return out
+    return out.drop_duplicates()
 
 
 def state_history() -> pd.DataFrame:
@@ -449,7 +450,9 @@ def collect() -> dict:
         problems.append(f"plugins: {type(error).__name__}: {error}")
 
     labels = display_names()
-    tier = {c["id"]: f'{c["id"]} · {c["name"]}' for c in catalog().get("models", [])}
+    candidates = catalog().get("models", [])
+    tier = {c["id"]: f'{c["id"]} · {c["name"]}' for c in candidates}
+    headline = {c["id"]: c["how"] for c in candidates if c.get("headline")}
     for result in results:
         source, folder, bt, fc, notes = result[:5]
         feats = result[5] if len(result) > 5 else {}
@@ -466,7 +469,7 @@ def collect() -> dict:
             fc["model_id"] = source + "/" + fc["target"] + "/" + fc["model"].astype(str)
             forecasts.append(fc)
             names |= set(zip(fc["target"], fc["model"].astype(str)))
-        for target, name in names:
+        for target, name in sorted(names):
             mid = f"{source}/{target}/{name}"
             card = cards.get(name, {})
             features = card.get("features") or feats.get(name) or KNOWN_FEATURES.get(f"{source}/{name}")
@@ -479,7 +482,8 @@ def collect() -> dict:
                 "method": card.get("method") or ("smoothed level + drought term" if name == "smoothed_chopping"
                                                   else "ridge regression" if f"{source}/{name}" in KNOWN_FEATURES
                                                   else method(name)),
-                "features": features or [], "description": card.get("description") or notes.get(f"{target}/{name}", ""),
+                "features": features or [],
+                "description": headline.get(name) or card.get("description") or notes.get(f"{target}/{name}", ""),
             }
 
     backtest = pd.concat(backtests, ignore_index=True) if backtests else pd.DataFrame()

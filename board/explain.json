@@ -1,17 +1,17 @@
 {
- "about": "Plain-English guide to the three models we use and the groups of models we tried and dropped. Text only: every number on the 'How the models work' tab is computed from the board's backtests (same years for both sides of each comparison). Each model on the board belongs to exactly one group below; a model in no group shows under 'Other'.",
+ "about": "The three models in use and the alternatives grouped by approach. Performance figures come from the board exports. Each comparison uses the years both sides were scored.",
  "rules": [
   [
-   "Same test for everyone",
-   "Every past year was forecast as of November 15, using only what was known that day."
+   "Compare the same years",
+   "We use November results where dates are available. Each pair includes only years with state scores for both models."
   ],
   [
    "Beat “copy last year”",
    "A model that can't beat last year's number has nothing to offer."
   ],
   [
-   "Never use NASS's acreage forecast",
-   "That is almost the answer itself. NASS needs a signal it doesn't already have."
+   "Keep acreage forecasts separate",
+   "We compare our picks with NASS’s harvested acreage forecast. Neither pick uses it as an input."
   ],
   [
    "Simpler wins a close race",
@@ -37,11 +37,11 @@
     ],
     [
      "Correct for the usual gap",
-     "In each state, NASS's final count and the FSA report differ by a steady amount. We use the typical gap from the last three years, so one odd year can't throw it off."
+     "For each state, we take the median ratio of final NASS acres to reported FSA acres over the previous three years. If the report or ratio fails the checks below, we use last year’s final acres."
     ],
     [
      "Check the national total",
-     "We add the states up and scale them so the US total agrees with the same calculation done for the whole country."
+     "We scale only the states that used FSA reports to match their combined target. States that used last year’s acres keep that value."
     ]
    ],
    "why": "Farmers have already reported most of the answer by late summer. That report sits close to NASS's final count, and the gap barely changes from year to year, so a simple correction is enough. Models that also learned from weather, prices and crop condition had too few past years to learn from, and did no better.",
@@ -56,26 +56,34 @@
     "Slow to notice farmers who change plans after reporting, such as chopping a failed crop",
     "NASS's own November forecast is still slightly closer on average over past years"
    ],
-   "source": "Numbers from model A-G9 (test_models/variations/grain_variants/run.py, results in test_models/boardExport).",
+   "source": "A-G3 and A-G9 · guarded and national_reconciliation in the submission code (9541532).",
    "math": [
     [
-     "r_s = median_{k=1..3} ( NASS_{s,t−k} / FSA_{s,t−k} )",
-     "each state's usual gap, last 3 years"
+     "r_s = median_k (N_{s,k} / F_{s,k})",
+     "For each state, use available years k from t−3 through t−1 with a NASS final and positive final FSA acres."
     ],
     [
-     "ŷ_s = FSA_{s,t} × r_s",
-     "if FSA_{s,t} > 0 and r_s is sane; else ŷ_s = NASS_{s,t−1}"
+     "E = {s ∣ F_{s,t} > 0 and 0.25 ≤ r_s ≤ 4.0}",
+     "A-G3 uses the FSA method in states E. A missing ratio fails this check."
     ],
     [
-     "R = median_{k=1..3} ( Σ_s NASS_{s,t−k} / Σ_s FSA_{s,t−k} )",
-     "the national gap"
+     "p_s = F_{s,t} × r_s  for s ∈ E",
+     "Every other state keeps p_s = N_{s,t−1}, last year’s NASS final."
     ],
     [
-     "ŷ_s ← ŷ_s × ( Σ_s FSA_{s,t} × R ) / Σ_s ŷ_s",
-     "scale states to the national total"
+     "R = median_k (Σ_{s∈E_k} N_{s,k} / Σ_{s∈E_k} F_{s,k})",
+     "Each year, E_k keeps only states in E with both a NASS final and positive FSA acres that year. Skip empty years."
+    ],
+    [
+     "λ = R × Σ_{s∈E} F_{s,t} / Σ_{s∈E} p_s",
+     "A-G9 computes one factor for the FSA states. Skip scaling if E is empty or no historical ratio is available."
+    ],
+    [
+     "ŷ_s = λ × p_s  for s ∈ E",
+     "Fallback states stay at ŷ_s = p_s. The US forecast sums both groups."
     ]
    ],
-   "where": "FSA = acres certified for grain (FSA crop acreage file as of the forecast date). NASS = NASS final acres harvested for grain. s = state, t = year."
+   "where": "F is FSA planted acreage intended for grain, using the latest available report for year t. N is NASS final harvested grain acreage. Each s denotes a state."
   },
   {
    "key": "silage",
@@ -91,11 +99,11 @@
     ],
     [
      "Add chopping when the crop fails",
-     "When NASS's in-season yield forecast drops below normal, growers chop failing grain corn for cattle feed. We add acres in step with the size of the shortfall."
+     "When the forecast yield falls more than 10% below trend, the model adds silage acres in proportion to the shortfall beyond that threshold."
     ],
     [
      "Keep NASS's acreage forecast out",
-     "Only the yield forecast goes in, never NASS's acreage numbers."
+     "The model uses the current yield forecast and previous years’ final acreage. It leaves out NASS’s current acreage forecast."
     ]
    ],
    "why": "Silage acres move for two reasons: they drift back toward normal, and they jump in bad years. This model captures both with almost nothing else. Bigger models fed with weather, prices, dairy herds and paperwork did about the same. A few came out slightly ahead on past years, but by much less than the normal swing from year to year, so the simpler model stays.",
@@ -111,26 +119,30 @@
     "Uses NASS's yield forecast, so it is not fully independent of NASS",
     "Can't see what farmers actually did at harvest"
    ],
-   "source": "Numbers from model B-S6 (test_models/variations/silage_combos/run.py); the same terms are recomputed live in board/drought.py.",
+   "source": "B-S6 · SC_B in silage_combos and kernelag/silage_level.py (9541532). The board recomputes the parameters in board/drought.py.",
    "math": [
     [
-     "f_{s,t} = 1 − Y^{nov}_{s,t} / trend_{s,t}",
-     "yield shortfall; trend = line through the previous 10 final yields"
+     "f_{s,t} = 1 − Y_{s,t} / trend_{s,t}",
+     "Fit a line to available final yields in the previous 10 years, using at least 5 observations. A missing yield or trend gives zero shortfall."
     ],
     [
      "c_{s,t} = γ × max(0, f_{s,t} − θ) × G_{s,t−1}",
-     "acres chopped because the crop failed"
+     "Estimated extra silage acres. Missing prior grain acres give zero extra acres."
     ],
     [
-     "L_{s,t} = α·ln( max(S_{s,t−1} − c_{s,t−1}, 0.3·S_{s,t−1}) ) + (1−α)·L_{s,t−1}",
-     "smoothed usual level (log acres)"
+     "A_{s,t} = max(S_{s,t} − c_{s,t}, 0.3 × S_{s,t})",
+     "For past years, remove estimated drought chopping while keeping at least 30% of final silage acres."
+    ],
+    [
+     "L_{s,t} = α ln(A_{s,t−1}) + (1−α) L_{s,t−1}",
+     "Start with the log of the first available adjusted acreage. Carry the level forward over missing years."
     ],
     [
      "ŷ_{s,t} = exp(L_{s,t}) + c_{s,t}",
-     "the forecast"
+     "Add this year’s drought estimate to the smoothed level."
     ]
    ],
-   "where": "S = NASS final silage acres. G = NASS final grain acres. Y^{nov} = NASS November yield forecast. γ = {gamma}, α = {alpha}, θ = {threshold}: picked to minimise the miss on years before t only."
+   "where": "S and G are final NASS silage and grain acres. Y is the latest yield forecast available by November 15. The threshold θ = {threshold} is fixed. Only α and γ are fitted, using mean state error from 2005 through t−1. Fit α without chopping, then γ with α held fixed. For {year}, α = {alpha} and γ = {gamma}."
   },
   {
    "key": "field",
@@ -141,22 +153,22 @@
    "answers": "Was this field chopped for silage or harvested for grain?",
    "steps": [
     [
-     "Confirm it is corn",
-     "USDA's Cropland Data Layer says what grew at that spot that year. Anything that isn't corn is skipped."
+     "Check the crop",
+     "On the live map, we skip points the USDA Cropland Data Layer identifies as non-corn. If the service is unavailable, we flag the crop as unchecked."
     ],
     [
      "Read the greenness",
-     "Every Sentinel-2 satellite picture of the field over the season, with cloudy pixels removed, becomes one smooth greenness curve."
+     "We remove cloudy pixels and smooth the clear Sentinel-2 observations into a daily greenness curve."
     ],
     [
      "Time the drop",
      "From the summer peak, count the days greenness takes to fall most of the way. A fast drop means the whole plant was chopped at once. A slow fade means it dried in the field for grain."
     ]
    ],
-   "why": "Chopping is the one thing that separates the two crops, and it can be seen from space. The rule is a single cut-off that anyone can check by eye on the chart. It was learned on Quebec fields and never tuned on Maryland, yet it got almost all of USDA's labeled Maryland fields right. Machine-learned field models scored better on thousands of Quebec fields, but were no better on USDA's own fields and are much harder to explain.",
+   "why": "The speed of the drop helps distinguish a whole-plant harvest from grain drying in the field. We learned the cutoff in Quebec and checked it against USDA labels in Maryland. A winter greenness check resolves some borderline cases.",
    "strong": [
     "Sees the harvest itself, which no report records",
-    "Works anywhere there are satellite pictures",
+    "Uses the field’s own seasonal range",
     "Uses a signal NASS doesn't use for acreage",
     "Each call comes with the chart that explains it"
    ],
@@ -170,26 +182,34 @@
    "math": [
     [
      "NDVI = (NIR − Red) / (NIR + Red)",
-     "per picture: median of clear pixels, then a 15-day running mean"
+     "Take the median of clear pixels. Use images with at least 40% clear coverage, group by day using the median, interpolate daily and apply a centered 15-day mean."
     ],
     [
-     "low = min NDVI, day 90–170;   peak = max NDVI, day 170–290",
-     "the field's own range"
+     "low = min NDVI on days 90–170",
+     "Use the smoothed curve and day of year."
     ],
     [
-     "d_p = first day after the peak with NDVI ≤ low + p·(peak − low)",
-     "p = 0.8 and 0.2"
+     "peak = max NDVI on days 170–290",
+     "Use the first day that reaches this peak."
+    ],
+    [
+     "d_p = first day with NDVI ≤ low + p × (peak − low)",
+     "Search from the peak day onward for p = 0.8 and 0.2."
     ],
     [
      "X = d_0.2 − d_0.8",
-     "days from 80% to 20% green"
+     "Days from 80% to 20% of the seasonal range."
     ],
     [
-     "silage if X < {cutoff}; else grain",
-     "borderline X < {cutoff}+3 also counts as silage if the field is green again in winter (NDVI > 0.65) in a cover-crop county"
+     "X < {cutoff} days → silage",
+     "Also call silage if X < {cutoff} + 3 days, the county has winter vegetation and median clear-image NDVI on days 300–355 exceeds 0.65."
+    ],
+    [
+     "Otherwise → grain",
+     "This includes missing crossings, unavailable seasonal windows and fewer than 5 usable images."
     ]
    ],
-   "where": "Only points USDA's Cropland Data Layer marks as corn that year are read."
+   "where": "The live map returns no call for known non-corn points or an empty satellite series. The Maryland test uses labeled corn fields with the winter check enabled."
   }
  ],
  "families": [
@@ -200,8 +220,8 @@
    "name": "Start from FSA reports",
    "idea": "Take the acres farmers reported to FSA and correct them by the usual gap to NASS.",
    "strong": "Steady and close to the answer.",
-   "weak": "The versions differ only in how the gap is averaged, so they score almost the same.",
-   "verdict": "Our grain model comes from this group. Averaging the gap over three years and checking the national total made it the steadiest.",
+   "weak": "Reports can miss late changes in how farmers use the crop.",
+   "verdict": "A-G9 uses a three-year median and reconciles the FSA states. It slightly improves on A-G3 over their shared years.",
    "members": [
     "boardExport/grain/A-G1",
     "boardExport/grain/A-G2",
@@ -286,7 +306,6 @@
    "verdict": "Our silage model comes from this group. The drought-map version stays a scenario: it reacts to drought over irrigated corn that never lost yield.",
    "members": [
     "boardExport/silage/B-S6",
-    "kernel/silage/smoothed_chopping",
     "boardExport/silage/A-S7",
     "silageRecon/silage/B-S7",
     "silageDairy/silage/B-S8"
@@ -375,7 +394,7 @@
    "idea": "Carry the change in acres farmers reported to FSA as silage into the forecast.",
    "strong": "Works in the few states where most silage gets reported.",
    "weak": "Farmers declare silage for insurance, not at harvest, and in most big corn states almost none is reported.",
-   "verdict": "On its own, worse than copying last year. Used only where most silage gets reported, it still trails our model.",
+   "verdict": "The FSA silage models trail B-S6 on average over their shared years.",
    "members": [
     "boardExport/silage/A-S2",
     "boardExport/silage/A-S5",
@@ -414,5 +433,5 @@
    ]
   }
  ],
- "error_formula": "State error = 100 × Σ_s |ŷ_s − y_s| / Σ_s y_s, where y = NASS final acres. Averaged over the years both models were tested."
+ "error_formula": "State error = 100 × Σ_s |ŷ_s − y_s| / Σ_s y_s. Each year, sum absolute errors across states and divide by total final NASS acres for those states."
 }

@@ -9,6 +9,7 @@ this. Rerun it (and republish the file) after new model results land.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,7 +39,7 @@ def main(out: Path = HERE / "kernel_board_snapshot.html") -> Path:
         "/api/cities": json.loads((HERE / "cities.json").read_text()),
     }
     taken = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    shim = ("<script>window.__SNAP=" + json.dumps(snap, separators=(",", ":")).replace("</", "<\\/") + ";"
+    shim = ("<script>window.__SNAP=" + json.dumps(snap, separators=(",", ":"), allow_nan=False).replace("</", "<\\/") + ";"
             "window.__SNAP_TAKEN=" + json.dumps(taken) + ";"
             "(function(){const real=window.fetch.bind(window);window.fetch=function(u,o){const k=String(u).split('?')[0];"
             "if(k in window.__SNAP)return Promise.resolve(new Response(JSON.stringify(window.__SNAP[k]),"
@@ -56,4 +57,6 @@ def main(out: Path = HERE / "kernel_board_snapshot.html") -> Path:
 
 
 if __name__ == "__main__":
+    # Use local coordinate transforms even if the shell enables remote PROJ grids.
+    os.environ["PROJ_NETWORK"] = "OFF"
     main()
