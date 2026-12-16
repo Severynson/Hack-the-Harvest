@@ -239,6 +239,37 @@ body.briefing{--bw:min(680px,44vw)}body.briefing .stage{margin-left:var(--bw);wi
 .abouthero h1{font-size:26px;margin:6px 0 8px;line-height:1.2}.abouthero p{font-size:14px;line-height:1.55;max-width:760px}
 .aboutbtns{display:flex;flex-direction:column;gap:8px}.aboutbtns a{text-align:center;text-decoration:none;border-radius:8px;padding:9px 12px;font-weight:600}
 .aboutbtns a.act{background:var(--accent);color:#111}.aboutbtns a.big{font-size:15px;padding:12px}.aboutbtns a.ghostl{border:1px solid var(--line);color:var(--text)}.aboutbtns a.ghostl:hover{background:var(--line)}
+#how{max-width:1280px}.how-hero{margin:4px 0 20px}.how-hero h2{font-size:28px;margin:0 0 8px}.how-hero p{font-size:15px;line-height:1.6;color:#c9cfd8;max-width:860px;margin:0}
+.how-sec{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:28px 0 12px;font-weight:600}
+.how-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.how-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column}
+.how-card h3{font-size:20px;margin:8px 0 4px}.how-card h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 0 8px;font-weight:600}
+.how-chip{align-self:flex-start;font:600 12px var(--sans);padding:3px 8px;border-radius:6px;background:var(--line);color:var(--text)}
+.how-grain .how-chip{background:#c98500;color:#11151b}.how-silage .how-chip{background:#3987e5;color:#0b1018}.how-field .how-chip{background:#199e70;color:#0b1018}
+.how-q{font-size:15px;color:#c9cfd8;margin:0;font-style:italic}
+.how-steps{list-style:none;margin:0;padding:0;counter-reset:s}.how-steps li{position:relative;padding:0 0 14px 36px;counter-increment:s}
+.how-steps li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font:600 12px/22px var(--mono);text-align:center;background:var(--bg)}
+.how-steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:26px;bottom:2px;border-left:1px solid var(--line)}
+.how-steps b{display:block;font-size:14px;margin-bottom:2px}.how-steps span{font-size:13px;line-height:1.5;color:#c9cfd8}
+.how-why{font-size:14px;line-height:1.6;margin:0;padding-left:12px;border-left:2px solid var(--accent);color:var(--text)}
+.how-sw{display:grid;grid-template-columns:1fr 1fr;gap:16px}.how-sw ul{list-style:none;margin:0;padding:0}.how-sw li{position:relative;padding:0 0 8px 18px;font-size:13px;line-height:1.45;color:#c9cfd8}
+.how-good li::before{content:"\2713";position:absolute;left:0;color:#7cc49a;font-weight:600}.how-bad li::before{content:"\2212";position:absolute;left:0;color:#f08a7a;font-weight:600}
+.how-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.how-facts b{display:block;font:600 20px var(--mono);font-variant-numeric:tabular-nums}.how-facts span{font-size:12px;color:var(--muted);line-height:1.35}
+.how-code{font-size:12px;color:var(--muted);margin:14px 0 0}
+.how-rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;counter-reset:r}
+.how-rules li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;counter-increment:r}.how-rules li::before{content:counter(r);display:block;font:600 12px var(--mono);color:var(--accent);margin-bottom:4px}
+.how-rules b{display:block;font-size:14px;margin-bottom:4px}.how-rules span{font-size:13px;line-height:1.45;color:#c9cfd8}
+.how-crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px;align-items:start}.how-crops>.card{margin:0}.how-crops h3{font-size:18px;margin:0 0 8px}
+.how-fam{padding:14px 0;border-top:1px solid var(--line)}.how-fam.ours{border:1px solid var(--accent);border-radius:6px;padding:14px;margin:8px 0}.how-fam.yard{opacity:.85}
+.how-fhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.how-fhead h4{font-size:15px;margin:0}.how-tag{font-size:12px;color:var(--muted);white-space:nowrap}.how-fam.ours .how-tag{color:var(--accent)}
+.how-idea{font-size:13px;color:#c9cfd8;margin:4px 0 10px;line-height:1.5}
+.how-bars{display:grid;gap:4px;margin-bottom:10px}.how-bar{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.how-track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}.how-track i{display:block;height:100%;border-radius:4px;background:var(--muted)}.how-bar.mine .how-track i{background:var(--accent)}
+.how-bar b{font:600 12px var(--mono);text-align:right;color:var(--text)}
+.how-dl{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;margin:0 0 8px;font-size:13px;line-height:1.45}.how-dl dt{color:var(--muted)}.how-dl dd{margin:0;color:#c9cfd8}
+.how-fam details summary{font-size:12px;color:var(--focus);cursor:pointer}.how-list{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted);columns:2;column-gap:20px}
+@media (max-width:700px){.how-sw{grid-template-columns:1fr}.how-crops{grid-template-columns:1fr}.how-list{columns:1}}
 .aboutgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.aboutgrid .card{margin:0}.aboutgrid .card h2{margin-bottom:12px}
 .brcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}.brcard .br{color:var(--accent);font-weight:600}.brcard p{margin:4px 0 6px;color:var(--muted);font-size:12.5px}
 a.brlink{color:var(--focus);text-decoration:none;font-size:12.5px}a.brlink:hover{text-decoration:underline}
@@ -302,6 +333,8 @@ body.booting nav,body.booting main>:not(#boot),body.booting #briefbtn,body.booti
   <aside id="sp" aria-label="State details"></aside>
  </div>
 </section>
+
+<section id="how" hidden></section>
 
 <section id="graded" hidden>
  <div id="gr-msg"></div>
@@ -392,7 +425,7 @@ const SLOTS=["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"],SHAPES=["c
 const nf1=new Intl.NumberFormat("en-US",{maximumFractionDigits:1,minimumFractionDigits:1}),nf0=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
 const pct=v=>v==null||Number.isNaN(v)?"—":nf1.format(v),kac=v=>v==null?"—":nf0.format(v/1000),dash="—";
 let D,BT={},MODELS={},CAT={},S={tab:"map",gcrop:"grain",gsort:"state",gdir:1,gshare:"nass",gsdir:-1,asof:"nov",target:"silage",ftarget:"silage",y0:null,y1:null,fams:new Set(),src:"",q:"",sort:"state",dir:1,sel:new Map(),feval:"",fsort:"silage_f1",fdir:-1};
-const TABS=[["map","Map"],["graded","Graded vs NASS 2025"],["tiers","Tier A / B"],["leader","Leaderboard"],["compare","Compare"],["forecast","2026 forecast"],["field","Field models (satellite)"],["add","Add a model"],["about","About & code"]];
+const TABS=[["map","Map"],["how","How the models work"],["graded","Graded vs NASS 2025"],["tiers","Tier A / B"],["leader","Leaderboard"],["compare","Compare"],["forecast","2026 forecast"],["field","Field models (satellite)"],["add","Add a model"],["about","About & code"]];
 TABS.forEach(([id,label])=>{const b=el("button",{textContent:label,role:"tab",id:"tab-"+id});b.onclick=()=>{S.tab=id;draw()};$("#tabs").append(b)});
 function seg(box,key,opts){box.replaceChildren(...opts.map(([v,l])=>{const b=el("button",{textContent:l});b.setAttribute("aria-pressed",S[key]==v);b.onclick=()=>{S[key]=v;draw()};return b}))}
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -647,7 +680,7 @@ function draw(){TABS.forEach(([id])=>{$("#"+id).hidden=S.tab!=id;$("#tab-"+id).s
  $("#global").hidden=!["tiers","leader","compare"].includes(S.tab);seg($("#asof"),"asof",(CAT.asof||[{key:"nov",label:"Nov 15"}]).map(a=>[a.key,a.label]));
  if(S.tab!="map"){bootDone();if(typeof endGuide=="function")endGuide(false)}
  if(S.tab=="map")mapTab().then(bootDone,e=>{if(!bootFail("The map could not load: "+e.message))$("#problems").replaceChildren(el("div",{className:"callout",textContent:"Map could not load: "+e.message}))});
- if(S.tab=="about")aboutTab();if(S.tab=="graded")graded();if(S.tab=="tiers")tiers();if(S.tab=="leader")leader();if(S.tab=="compare")compare();if(S.tab=="forecast")forecast();if(S.tab=="field")field()}
+ if(S.tab=="about")aboutTab();if(S.tab=="how")howTab();if(S.tab=="graded")graded();if(S.tab=="tiers")tiers();if(S.tab=="leader")leader();if(S.tab=="compare")compare();if(S.tab=="forecast")forecast();if(S.tab=="field")field()}
 
 // ------------------------------------------------ loading screen (the map data is big, so the first load takes a while)
 const BOOT={t0:performance.now(),on:null,steps:[["board","Reading every model's results"],["map","Downloading the map data"],["draw","Drawing the map"]]};

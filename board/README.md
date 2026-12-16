@@ -48,6 +48,12 @@ Press **Refresh** on the page after a model finishes a run.
   corn crop value and price, where the satellite looks, and backtest error by state. Clicking a state zooms in and
   opens its history, every model's 2026 forecast and which models have called it best. KPI tiles
   on top: US totals, model count, Tier A/B progress, best backtest so far.
+- **How the models work**: the three models we use (grain, silage, satellite field check), each with how it
+  works in three steps, why it was picked, and what it is strong and weak at. Below them, every other model on the
+  board, sorted into plain-English groups ("Start from FSA reports", "Learn from many signals", ...). Each group shows
+  its best member against ours over the years both were tested, and a verdict. The text is in `board/explain.json`
+  (served at `/api/explain`); the numbers are computed from the backtests. A new model with no group is listed under
+  "Not yet in a group" until it is added to a group's `members`.
 - **Tier A / B**: the planned candidates from the tier plan (`board/catalog.json`), grouped by tier
   and crop, under the "bars to clear" (NASS's November forecast, same as last year, our current
   silage model; read from `data/models/state_model_backtest.csv`). Each candidate shows "awaiting

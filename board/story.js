@@ -574,3 +574,78 @@ function farmKey(unitCorn, unitCow, cy) {
     el("div", {}, el("i", {className: "fk cows"}), `dairy: 1 dot ≈ ${unitCow.toLocaleString("en-US")} milk cows`),
     el("div", {className: "note", textContent: `${cy} Census of Agriculture, by county · zoom in for more detail`}));
 }
+
+// ---------------------------------------------------------------- "How the models work": the three models we use, and why the others lost
+// Text comes from board/explain.json; every number is computed here from the board's backtests (BT), the scorecard and the field file.
+let EXPL = null;
+function stateErrByYear(id) {
+  const out = {}, hy = CAT.holdout_year || SCARD?.holdout_year || 2025;
+  for (const r of BT[id] || []) if ((r.asof == null || r.asof == "nov") && r.state_error_pct != null && r.year < hy) out[r.year] = r.state_error_pct;
+  return out;
+}
+function pairedMeans(a, b) {   // mean state error of a and b over the years both were scored
+  const A = stateErrByYear(a), B = stateErrByYear(b), ys = Object.keys(A).filter(y => y in B).map(Number).sort((x, y) => x - y);
+  if (!ys.length) return null;
+  const m = o => ys.reduce((s, y) => s + o[y], 0) / ys.length;
+  return {a: m(A), b: m(B), n: ys.length, y0: ys[0], y1: ys.at(-1), wins: ys.filter(y => A[y] < B[y]).length};
+}
+function familyStats(f, ours) {
+  const ids = f.members.filter(id => MODELS[id]), rivals = ids.filter(id => id != ours);
+  let best = null;
+  for (const id of rivals) { const p = pairedMeans(id, ours); if (p && (!best || p.n > best.p.n || (p.n == best.p.n && p.a < best.p.a))) best = {id, p}; }   // longest shared record first, then lowest miss
+  return {ids, best};
+}
+async function howTab() {
+  const box = $("#how"); if (!box) return;
+  if (!EXPL) { box.replaceChildren(el("p", {className: "note", textContent: "Loading…"}));
+    try { EXPL = await fetch("/api/explain").then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))); }
+    catch (e) { box.replaceChildren(el("div", {className: "callout", textContent: "The model guide could not load: " + e.message})); return; } }
+  try { SCARD ??= await fetch("/api/scorecard").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
+  await loadFields().catch(() => null);
+  if (S.tab != "how") return;
+  const ours = {grain: ag9Id(), silage: bs6Id()}, nModels = Object.keys(MODELS).length;
+  const sum = c => (SCARD?.summary || []).find(r => r.crop == c) || {};
+  const beat = c => { const r = (SCARD?.by_year || []).filter(x => x.crop == c && x.baseline_state_error_pct != null && x.year < (SCARD.holdout_year || 9999)); return [r.filter(x => x.state_error_pct < x.baseline_state_error_pct).length, r.length]; };
+  const fact = h => {
+    if (h.crop == "field") return FIELDS ? [[`${FIELDS.correct} of ${FIELDS.n}`, "USDA's labeled Maryland fields called right"]] : [];
+    const s = sum(h.crop), [w, n] = beat(h.crop), yrs = s.backtest_years ? `${s.backtest_years[0]}–${s.backtest_years[1]}` : "past years";
+    return [[pc1(s.backtest_mean_state_error_pct), `average miss by state, ${yrs}`], [pc1(s.baseline_backtest_mean_state_error_pct), "copying last year"], ...(n ? [[`${w} of ${n}`, "years it beat copying last year"]] : [])];
+  };
+  const card = h => el("article", {className: "how-card how-" + h.key},
+    el("div", {className: "how-chip", textContent: h.chip}), el("h3", {textContent: h.title}), el("p", {className: "how-q", textContent: h.answers}),
+    el("h4", {textContent: "How it works"}),
+    el("ol", {className: "how-steps"}, h.steps.map(([t, d]) => el("li", {}, el("b", {textContent: t}), el("span", {textContent: d})))),
+    el("h4", {textContent: "Why this one"}), el("p", {className: "how-why", textContent: h.why}),
+    el("div", {className: "how-sw"},
+      el("div", {}, el("h4", {textContent: "Strong at"}), el("ul", {className: "how-good"}, h.strong.map(t => el("li", {textContent: t})))),
+      el("div", {}, el("h4", {textContent: "Weak at"}), el("ul", {className: "how-bad"}, h.weak.map(t => el("li", {textContent: t}))))),
+    el("div", {className: "how-facts"}, fact(h).map(([v, l]) => el("div", {}, el("b", {textContent: v}), el("span", {textContent: l})))),
+    el("p", {className: "how-code", textContent: h.crop == "field" ? "Live on the map: “Silage or grain?”" : "Board name: " + h.model}));
+  const famRows = crop => {
+    const fams = EXPL.families.filter(f => f.crop == crop).map(f => ({f, st: familyStats(f, ours[crop])}));
+    fams.sort((x, y) => (y.f.ours ? 1 : 0) - (x.f.ours ? 1 : 0) || (x.f.yardstick ? 1 : 0) - (y.f.yardstick ? 1 : 0) || (x.st.best?.p.a ?? 99) - (y.st.best?.p.a ?? 99));
+    const max = Math.max(1, ...fams.flatMap(x => x.st.best ? [x.st.best.p.a, x.st.best.p.b] : []));
+    const bar = (v, cls, lab) => el("div", {className: "how-bar " + cls}, el("span", {className: "how-bl", textContent: lab}), el("span", {className: "how-track"}, el("i", {style: `width:${(100 * v / max).toFixed(1)}%`})), el("b", {textContent: pc1(v)}));
+    return fams.map(({f, st}) => el("div", {className: "how-fam" + (f.ours ? " ours" : "") + (f.yardstick ? " yard" : "")},
+      el("div", {className: "how-fhead"}, el("h4", {textContent: f.name}), el("span", {className: "how-tag", textContent: f.ours ? "our pick comes from here" : f.yardstick ? "yardstick, not a candidate" : `${st.ids.length} model${st.ids.length == 1 ? "" : "s"}`})),
+      el("p", {className: "how-idea", textContent: f.idea}),
+      st.best ? el("div", {className: "how-bars"}, bar(st.best.p.a, "best", f.ours ? "Best other version" : "Best in group"), bar(st.best.p.b, "mine", "Ours, same years")) : el("p", {className: "note", textContent: "Scored on US totals only, so not compared by state here."}),
+      el("dl", {className: "how-dl"}, el("dt", {textContent: "Good"}), el("dd", {textContent: f.strong}), el("dt", {textContent: "Bad"}), el("dd", {textContent: f.weak}), el("dt", {textContent: "Verdict"}), el("dd", {textContent: f.verdict})),
+      el("details", {}, el("summary", {textContent: `See the ${st.ids.length} model${st.ids.length == 1 ? "" : "s"}`}), el("ul", {className: "how-list"}, st.ids.map(id => el("li", {textContent: MODELS[id]?.label || id}))))));
+  };
+  const grouped = new Set(EXPL.families.flatMap(f => f.members)), other = Object.keys(MODELS).filter(id => !grouped.has(id));
+  const tried = crop => { const n = Object.values(MODELS).filter(m => m.target == crop).length, g = EXPL.families.filter(f => f.crop == crop).length; return `${n} models in ${g} groups`; };
+  box.replaceChildren(
+    el("div", {className: "how-hero"}, el("h2", {textContent: "How the models work"}),
+      el("p", {textContent: `We built and tested ${nModels} ways to forecast corn acres. Two made the official forecast: one for grain, one for silage. A third checks single fields from space. Here is how each works, what it does well, where it falls short, and why the others lost.`})),
+    el("h3", {className: "how-sec", textContent: "The three we use"}),
+    el("div", {className: "how-three"}, EXPL.headline.map(card)),
+    el("h3", {className: "how-sec", textContent: "How we chose"}),
+    el("ol", {className: "how-rules"}, EXPL.rules.map(([t, d]) => el("li", {}, el("b", {textContent: t}), el("span", {textContent: d})))),
+    el("h3", {className: "how-sec", textContent: "Everything else we tried"}),
+    el("p", {className: "note", textContent: "Bars show the average miss by state: acres put in the wrong state, as a share of all acres. Shorter is better. Each pair uses only the years both models were tested, and the group member tested over the most years, so the comparison is fair."}),
+    el("div", {className: "how-crops"},
+      el("section", {className: "card"}, el("h3", {}, "Grain ", el("span", {className: "muted", textContent: "· " + tried("grain")})), famRows("grain")),
+      el("section", {className: "card"}, el("h3", {}, "Silage ", el("span", {className: "muted", textContent: "· " + tried("silage")})), famRows("silage"))),
+    other.length ? el("p", {className: "note", textContent: "Not yet in a group: " + other.map(id => MODELS[id]?.label || id).join(", ")}) : "");
+}

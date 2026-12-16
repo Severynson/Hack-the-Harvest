@@ -110,6 +110,12 @@ def scorecard_data(fresh: int = 0):
     return cached("scorecard", build_scorecard, bool(fresh))
 
 
+@app.get("/api/explain")
+def explain():
+    """Plain-English text for the 'How the models work' tab: the three models we use and the groups of models we dropped."""
+    return Response(Path(__file__).with_name("explain.json").read_bytes(), media_type="application/json")
+
+
 @app.get("/api/fields_md")
 def fields_md():
     """USDA's labeled Maryland test fields with their greenness series and the caveman call (board/build_fields.py)."""
