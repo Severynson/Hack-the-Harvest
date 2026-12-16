@@ -81,7 +81,12 @@ async function loadFields() { if (!FIELDS) FIELDS = await fetch("/api/fields_md"
 function fieldButton() {
   if ($("#fieldbtn")) return;
   const b = el("button", {id: "fieldbtn", className: "act", type: "button", title: "Pick a cornfield and see whether it was chopped for silage or harvested for grain", textContent: "\u{1F33D} Silage or grain?"});
-  b.onclick = () => { endGuide(false); openFieldCard("live"); }; $(".tb-right")?.prepend(b);
+  b.onclick = async () => {
+    endGuide(false);
+    await openFieldCard("live");
+    $("#fieldcard")?.scrollIntoView({block: "nearest"});
+  };
+  $(".tb-right")?.prepend(b);
 }
 function demoField() { return FIELDS?.fields.find(f => f.id == "barc_280" && f.year == 2021) || FIELDS?.fields[0]; }
 async function openFieldCard(tab, sel) {
