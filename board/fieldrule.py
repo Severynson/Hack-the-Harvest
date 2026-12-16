@@ -19,6 +19,7 @@ CUTOFF = 17.5
 MIN_CLEAR = 0.4
 SMOOTH_DAYS = 15
 SPRING = (90, 170)
+CORN_PEAK = (170, 290)  # corn peaks mid-June to mid-October; an earlier drop is a spring forage cut, not corn
 DROP_FROM, DROP_TO = 0.8, 0.2
 WINTER_DAYS = (300, 355)
 WINTER_GREEN = 0.65
@@ -44,8 +45,11 @@ def field_features(series: pd.DataFrame) -> dict:
     line = greenness_line(series)
     if line.empty:
         return out
-    peak_day = int(line.idxmax())
-    spring = line.loc[SPRING[0]:min(SPRING[1], peak_day)]
+    summer = line.loc[CORN_PEAK[0]:CORN_PEAK[1]]
+    if summer.empty:
+        return out
+    peak_day = int(summer.idxmax())
+    spring = line.loc[SPRING[0]:SPRING[1]]
     if spring.empty:
         return out
     low = float(spring.min())
@@ -148,11 +152,41 @@ def download_ndvi(lon: float, lat: float, year: int, radius_m: float = 45.0) -> 
     return out.reset_index(drop=True)
 
 
+# CDL codes that mean corn was grown that year (corn, sweet corn, popcorn, double crops with corn).
+CORN_CODES = {1, 12, 13, 225, 226, 228, 237, 241}
+
+
+def cdl_crop(lon: float, lat: float, year: int) -> tuple[int, str] | None:
+    """USDA NASS Cropland Data Layer class at a point, from the public CropScape service. None if it can't be reached."""
+    import re
+
+    import requests
+    from pyproj import Transformer
+    x, y = Transformer.from_crs(4326, 5070, always_xy=True).transform(lon, lat)
+    try:
+        r = requests.get("https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue",
+                         params={"year": year, "x": x, "y": y}, timeout=20)
+        m = re.search(r'value:\s*(\d+),\s*category:\s*"([^"]*)"', r.text)
+        return (int(m.group(1)), m.group(2)) if r.ok and m else None
+    except requests.RequestException:
+        return None
+
+
 def classify_point(lon: float, lat: float, year: int, fips: str | None) -> dict:
     key = (round(lon, 4), round(lat, 4), int(year))
     if key not in _CACHE:
+        crop = cdl_crop(lon, lat, year)
+        if crop and crop[0] not in CORN_CODES:
+            _CACHE[key] = {"call": None, "lon": lon, "lat": lat, "year": year, "cdl": crop[1],
+                           "why": f"USDA's Cropland Data Layer says this spot was {crop[1]} in {year}, not corn. "
+                                  "The rule only reads corn fields: click inside a corn field."}
+            return _CACHE[key]
         series = download_ndvi(lon, lat, year)
         out = result(series, winter_vegetation(fips)) if len(series) else {"call": None, "why": "No usable satellite pictures here."}
+        out["cdl"] = crop[1] if crop else None
+        if out.get("call"):
+            out["why"] += (f" USDA's Cropland Data Layer: {crop[1]} in {year}." if crop
+                           else " Crop type not checked: the Cropland Data Layer service did not answer.")
         out.update(lon=lon, lat=lat, year=year, pictures=int(len(series)), clear=int((series["valid_frac"] >= MIN_CLEAR).sum()) if len(series) else 0)
         _CACHE[key] = out
     return _CACHE[key]
