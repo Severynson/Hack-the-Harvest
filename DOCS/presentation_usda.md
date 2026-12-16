@@ -1,102 +1,100 @@
-# Kernel: five-minute presentation to USDA NASS
+# Kernel | USDA NASS briefing for two speakers
 
-The talk runs on the model board's **Briefing mode**: 11 steps on the live map, one per USDA ask.
-What you say below matches the speaker notes the board shows when you press **N**.
-Numbers are from the board's data as of 2026-12-16. If the board shows a different number, say the board's number.
+| Speaker | Slides | Time | Topic |
+|---|---|---|---|
+| 1 | 1–6 | 0:00–2:28 | Grain and silage forecasts, accuracy and uncertainty |
+| 2 | 7–11 | 2:28–4:55 | Model choices, drought, the field demonstration and closing |
 
-Scoring rubric (25 points): Technical quality 20%, Innovation 20%, Feasibility 20%, Presentation 40%.
-Each step lists the criterion it serves.
+## Before the talk
 
-## Before you go on (2 minutes)
+1. Open the [standalone board](https://rakd23-kernel-board.hf.space/) or `board/kernel_board_snapshot.html`. Select **Briefing mode** and press **N**. Keep the timer on the laptop and the main window on the projector. On the [embedded Space](https://huggingface.co/spaces/rakd23/kernel-board), **N** opens the corresponding page of the [printable guide](../board/briefing-guide.pdf).
+2. Use the arrows or Next to move. The timestamps below run from the beginning of the talk. Read the paragraphs aloud. The italic lines are directions. Save the shaded equation explanations in the PDF for questions.
+3. Speaker 1 advances to slide 7 after the question at 2:28. Speaker 2 answers and takes the controls. Use the saved fields during the timed talk. The optional live check needs internet and may take longer than the slide.
+4. If an updated export changes a number, use the live notes. This transcript reflects the December 16, 2026 export.
 
-1. Open https://huggingface.co/spaces/rakd23/kernel-board and hard-refresh it (Cmd+Shift+R).
-   - If the Wi-Fi is bad, open `board/kernel_board_snapshot.html` from your laptop instead.
-   - Everything works offline except the live "Any field in the US" check.
-2. Click **Briefing** in the header. The board goes full screen on step 1.
-3. Press **N**. The speaker-notes window opens with the script, the next step and a clock.
-   - Drag it to your laptop screen.
-   - Put the main window on the projector.
-4. Advance with **→**, **Space** or a clicker. From either window you can also use:
-   - **←** to go back.
-   - **1–9** and **0** to jump to a step.
-   - **Esc** to leave.
-5. Check the clock in the notes window. It reads `0:00 / 5:00`. "behind" turns red when you run long.
+## Speaker 1 · The forecast and the evidence
 
-## The script
+### 1. Kernel · 0:00–0:20
 
-Times are cumulative. **Do** is what you click; **Say** is what you say.
+*Start with the US silage map. Pause after the question.*
 
-### 1. Kernel (0:00–0:20) · Presentation
-- **Screen:** title card, team names, 2026 silage map.
-- **Say:** "Good morning. We are Team Kernel. USDA asked one question: how many acres of corn will be harvested for grain, how many chopped for silage, and can you tell us before NASS publishes in January? Here is our answer, on a live map."
+How much corn will farmers harvest for grain, and how much will they chop for silage to feed livestock? We’re Team Kernel. We estimate both on November 15, about two months before USDA publishes its January totals.
 
-### 2. Your ask (0:20–0:45) · Presentation
-- **Screen:** your own quote, "I just need effectively two numbers…", and the five asks.
-- **Say:** "At the Q and A you told us five things:
-  - two numbers, for the US and for each state;
-  - earlier is better;
-  - how confident are you;
-  - explain why you can or can't;
-  - and one more signal with a consistent bias, ideally from data NASS doesn't use yet.
+### 2. Your ask · 0:20–0:45
 
-  Each of the next screens answers one of these."
+*Read the quote. Point to Iowa on the map.*
 
-### 3. 2026 (0:45–1:13) · Technical quality
-- **Screen:** grain 88.75M, range 87.28M–90.24M. Silage 6.26M, range 6.10M–6.66M. 48 states, plus 2,035 counties for silage.
-- **Do:** optional: click Wisconsin or California to open its numbers, then close it.
-- **Say:** "This is the deliverable. For 2026: 88.75 million acres of corn for grain, 6.26 million for silage, with an 80 percent range on each, for every state. Grain starts from FSA's certified acres, scaled by each state's usual ratio to NASS. Silage starts from each state's recent level, plus chopping when drought hits. No NASS acreage forecast goes in."
+Take Iowa. Last year, farmers harvested 13.15 million acres for grain and chopped 250,000 for silage. USDA needs both numbers for each state and the nation. Can we deliver them early, show our uncertainty and check the harvest from space?
 
-### 4. Graded 2025 (1:13–1:43) · Technical quality
-- **Screen:** four tiles.
-  - Grain: US −0.9%; by state 1.6%, against 9.2% for "same as last year".
-  - Silage: US +2.1%; by state 13.1%, against 14.0%.
-- **Say:** "We held 2025 out and scored it once against NASS's final.
-  - Grain: the US total was off by 0.9%. State by state it was 1.6%, against 9.2% if you just copy last year.
-  - Silage: the US total was off by 2.1%. By state, 13.1% against 14.0%.
+### 3. 2026 · 0:45–1:13
 
-  To be straight with you: on the silage US total, copying last year did better this year, +0.3%. The next screen shows why one year isn't the test."
-- **Why say it:** the reps value honesty about bias. Stating the weak number first makes it a strength.
+*Read the two US totals, then point to the formulas below.*
 
-### 5. Every year (1:43–2:08) · Technical quality
-- **Screen:** two charts of each year since 2013. Gold is us, gray dashes are "same as last year". Grain won 13 of 13 years, silage 12 of 13.
-- **Do:** point at the gold line sitting under the gray one.
-- **Say:** "Every year back to 2013 was replayed as of November 15, using only what was known then. Gold is us, gray is copying last year. Grain beat last year in 13 of 13 years. Silage beat it in 12 of 13. The bias is small and stable, which is what you said you need from one more signal."
+For 2026, we forecast 88.75 million acres of grain and 6.26 million acres of silage. A-G9 multiplies reported grain acres by a historical correction. B-S6 starts with recent silage acreage and adds what farmers might chop because of drought. How close were we last year?
 
-### 6. Ranges (2:08–2:28) · Technical quality
-- **Screen:** NASS 2025 fell inside our range in 36 of 41 grain states and 40 of 48 silage states. The backtest rates were 81.1% and 81.6%.
-- **Say:** "You asked how confident we are. An 80 percent range should miss about one state in five. In 2025, NASS's final fell inside our grain range in 36 of 41 states and our silage range in 40 of 48. The widening was fixed before we looked at 2025."
+### 4. Graded 2025 · 1:13–1:43
 
-### 7. Why / why not (2:28–3:00) · Feasibility
-- **Screen:** three fixes we tried, each a negative result.
-  - Forecast later: silage 13.4% → 13.2%.
-  - Add dairy and FSA data (B-S8): 13.2% → 13.3%.
-  - Pin states to a national total (B-S7): 13.2% → 13.4%.
-- **Say:** "You asked us to explain why we can or can't. Grain we can: the acres are on paper by early fall, and each month sharpens the number. Silage we can't yet, and we tested three fixes: forecasting later, the dairy and FSA data you pointed us to, and a national total. None moved it. The choice to chop is made in the field, at harvest. So the missing signal is the harvest itself."
-- **Why say it:** the reps called "explain why you can't" "an important component". This is that step; don't rush it.
+*Compare the outlined states. Red means high and blue means low.*
 
-### 8. Weather (3:00–3:24) · Innovation
-- **Screen:** the what-if drought map. If 2012 repeats, 670k more acres go to silage (US silage 6.26M → 6.93M). Milk cows, 2022 Census: 9.3M.
-- **Say:** "You warned us not to look at the satellite alone. Weather is already in the model. When drought cuts the yield, growers near dairies chop the crop instead of waiting for grain. If 2012's drought came back this year, our model moves about 670 thousand acres from grain to silage, and you can see which states carry it."
+We kept 2025 out of training. Our US grain forecast was 0.9% low and silage was 2.1% high. Repeating last year came closer on the US silage total. But Iowa was 100,300 high and Wisconsin 98,000 low. Those errors almost cancel. Counting both misses, we cut state error from 14.0% to 13.1%.
 
-### 9. From space (3:24–4:00) · Innovation
-- **Screen:** the field card opens with USDA's Maryland test fields: 42 of 44 right, cut-off under 17.5 days.
-- **Do:** click a field marked "silage ✓" in the list and point at the cliff in its greenness curve.
-  - Only if you are well ahead of time: open "Any field in the US (live)" and click a corn field. It takes about 20–60 seconds.
-- **Say:** "This is the new signal. NASS uses greenness for yield, not for how corn is harvested. Chopping takes a field from green to bare in days; grain fades over weeks. One rule, under 17.5 days means silage, learned in Quebec, called 42 of 44 of USDA's Maryland fields right. It first checks USDA's Cropland Data Layer, so it only reads corn. These are proxy labels from one farm, and field calls don't feed the state numbers yet: that's the next step."
+### 5. Every year · 1:43–2:08
 
-### 10. Traps (4:00–4:27) · Feasibility
-- **Screen:** the five traps USDA named, each with our answer. The map shows when half of each state's silage is chopped.
-- **Say:** "You named five traps.
-  - Harvest calendars: half the silage is chopped by Aug 25 in North Carolina and Oct 8 in Massachusetts, so each field is read from its own peak.
-  - Soil colour: each field is measured against itself.
-  - Clouds are dropped pixel by pixel.
-  - Weather and admin data go in first.
-  - And it was trained in one country and tested in another."
+*Trace the gold and gray lines. Lower means less error.*
 
-### 11. $100M? (4:27–4:55) · Presentation
-- **Screen:** "Grain: yes. Silage: not yet, and we know the next step." The 2026 county silage map.
-- **Say:** "You asked: would we bet 100 million dollars on it? On grain, yes: it beats last year every year and lands inside the 3% NASS's own forecast usually hits, two months early. On silage, not yet, and we've shown you why. The next step is rolling the field-by-field harvest read into the state numbers. It's all open, on public data. Pick any county to see its 2026 silage estimate. Thank you."
-- **Do:** stop on this screen for questions. Don't press Finish.
+Gold is Kernel. Gray repeats last year’s acreage. Across 2013–2024, grain beat that baseline in 12 of 12 years. Silage beat it in 11 of 12. The harder question is how wide a range we need around each forecast.
+
+### 6. Ranges · 2:08–2:28
+
+*Point to Iowa. Ask the last question, then pass to Speaker 2.*
+
+Our ranges aim to cover four out of five outcomes. In 2025, they covered 36 of 41 grain states and 40 of 48 silage states. Iowa’s silage total fell below its range. Why is silage harder to predict?
+
+**Handoff at 2:28**
+
+*Advance to slide 7 and pause for Speaker 2.*
+
+## Speaker 2 · The harvest decision and the field test
+
+*Listen for “Why is silage harder to predict?” Start as slide 7 appears.*
+
+### 7. Why / why not · 2:28–3:00
+
+*Take over on slide 7. Answer the question and point to the blue states.*
+
+Because a farmer can change plans. Corn planted for grain can become silage if drought hits. Waiting until November helped grain more than silage. We tried adding dairy and farm reports in B-S8 and adjusting the national total in B-S7. B-S8 helped in the blue states, but both alternatives raised overall state error slightly. We kept B-S6.
+
+### 8. Weather · 3:00–3:24
+
+*Point to Illinois, then give the national increase.*
+
+What if we replayed the 2012 drought on today’s acres? When yield falls more than 10% below trend, we estimate how much extra corn farmers might chop. Illinois alone adds about 169,000 acres. Nationally, we add about 670,000 silage acres. Can we see that harvest decision from space?
+
+### 9. From space · 3:24–4:00
+
+*Show Field 280, then click Field 24. Run the live check only if time permits.*
+
+Here’s one USDA research farm in Beltsville, Maryland. We checked 34 fields across 44 field-seasons. The gold outline marks Field 280. Its greenness dropped in 11 days. That’s under 17.5 days, a sign it was chopped green for silage. Field 24 faded over 26 days as grain dried. USDA confirms both. We got 42 of 44 right. Would the same rule work elsewhere?
+
+**Optional live check**
+
+*Any field in the US (live) → paste 39.02840, -76.88785 → Set pin → Season 2021 → Check this field. The live check samples a 45 m radius. Compare its drop time with the whole field. If the archive is slow, return to USDA test fields → 2021 → Field 280.*
+
+“We’re checking a 45 m radius inside Field 280. The whole field took 11 days.”
+
+*Read the live result when it appears. The rehearsal sample took 10 days and also indicated silage.*
+
+### 10. Traps · 4:00–4:27
+
+*Move from Maryland to the two outlined states. Read their dates.*
+
+Timing is the challenge. Half the silage harvest typically happens by Aug 25 in North Carolina and Oct 8 in Massachusetts. We start each field’s clock at its own peak and measure the drop against its own range. We learned the cutoff in Quebec and tested it in Maryland. We still need evidence from more regions.
+
+### 11. $100M? · 4:27–4:55
+
+*Pause on the final question. Click Finish after the closing line.*
+
+So where would we put our money? Grain. For silage, we’d report the range and keep watching the harvest. Our next test is whether field observations reduce state errors across regions. For now, the satellite check stays separate from both acreage forecasts. Thank you.
 
 ## If something goes wrong
 
@@ -115,19 +113,19 @@ Times are cumulative. **Do** is what you click; **Say** is what you say.
 **Why do the 2026 ranges look narrow?**
 - The 2026 ranges come from each state's past misses.
 - The ×1.45 widening behind the 2025 ranges has not been applied to them yet. The card says so.
-- The 2025 test shows it works: 81.1% of grain and 81.6% of silage state-years fell inside in the backtest.
+- The earlier backtest covered 81.1% of grain and 81.6% of silage state-years. In 2025 the counts were 36 of 41 and 40 of 48.
 
 **Silage is 13% off by state. Is that useful?**
 - At the national level, yes: +2.1% in 2025.
-- By state, it beats "same as last year" in 12 of 13 years, but not by much.
+- By state, it beats "same as last year" in 11 of the 12 shared years from 2013 through 2024.
 - That gap is why we built the field signal.
 - Our research note `DOCS/research/gap_fsa_ratio_baseline_2026.md` estimates that knowing, by state, which planted acres were not harvested for grain would cut silage error to 8.9% (2020–2025).
 
 **How far does 42 of 44 go?**
 - Those are labels from one USDA research farm in Maryland.
 - The rule was learned on Quebec fields, so Maryland is a test in another country and on another soil.
-- The team has looked at these 44 fields before, so they are not an untouched holdout.
-- Adding public EU maize declarations as extra training lifted a separate field classifier from 37 to 41 of 44. With only 44 fields, that gain is within the noise (`test_models/euMaize/results.md`).
+- The team has previously examined these 44 field-seasons from 34 distinct fields.
+- Adding public EU maize declarations as extra training lifted a separate field classifier from 37 to 41 of 44. With only 44 field-seasons, that gain is within the noise (`test_models/euMaize/results.md`).
 - It is not a national accuracy number.
 
 **Can you add up field calls to get acres?**

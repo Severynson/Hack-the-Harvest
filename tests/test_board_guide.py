@@ -190,6 +190,12 @@ vm.runInNewContext(`
 `, ctx);
 const steps = ctx.briefingSteps();
 assert.equal(steps.length,11);
+assert.deepEqual(Array.from(steps, s => s.speaker), [1,1,1,1,1,1,2,2,2,2,2]);
+const seconds = speaker => steps.filter(s => s.speaker === speaker).reduce((a,s) => a + s.secs,0);
+assert.equal(seconds(1),148);
+assert.equal(seconds(2),147);
+assert(steps[5].notes.endsWith("Why is silage harder to predict?"));
+assert(steps[6].notes.startsWith("Because a farmer can change plans."));
 assert(steps.every(s => s.view.title && s.view.caption && s.cue && s.notes));
 assert(!/NaN|undefined/.test(JSON.stringify(steps.map(s => s.view))));
 assert.equal(steps.flatMap(s => s.math || []).length,15);

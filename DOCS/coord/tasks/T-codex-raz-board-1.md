@@ -5,3 +5,4 @@ Done when: model equations, IDs and metrics are checked against code and exports
 Status: done
 Additional scope: board/map.js for the first-load tour interrupting the requested briefing.
 Additional scope: board/app.py and board/briefing-guide.pdf for the main page guide and the corresponding speaker notes.
+Additional scope: DOCS/presentation_usda.md for the two-speaker transcript that accompanies Briefing mode.

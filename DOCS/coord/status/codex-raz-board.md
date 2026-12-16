@@ -6,3 +6,4 @@
 - 2026-12-16T09:53Z T-codex-raz-board-1 completed presenter guide follow-up on raz/board-edits. Verified 11 scripts, 15 equations, PDF in both versions, and 59 tests.
 - 2026-12-16T09:56Z T-codex-raz-board-1 verified mobile and desktop visibility of the live location box after opening it from the map.
 - 2026-12-16T10:16Z T-codex-raz-board-1 completed the map transition and Beltsville comparison follow-up. All 60 tests and desktop and mobile walkthroughs passed.
+- 2026-12-16T10:21Z T-codex-raz-board-1 two speakers on slides 1–6 and 7–11, one handoff at 2:28. Verified transcript, timed notes, guide, snapshot and 60 tests.

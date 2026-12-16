@@ -396,21 +396,21 @@ function briefingSteps() {
     ? ` In Oklahoma, a ${pc1(100 * example.shortfall)} shortfall leaves ${(100 * (example.shortfall - DR.threshold)).toFixed(1)} percentage points above the threshold. That adds about ${Math.round(DR.gamma * (example.shortfall - DR.threshold) * example.grain_last).toLocaleString("en-US")} acres.` : "";
   const theta = DR?.threshold?.toFixed(2) ?? "—", cutoff = FIELDS?.cutoff ?? "—";
   return [
-    {short: "Kernel", ask: `${team} · ${TEAM?.event || "Hack the Harvest 2026"}`, t: `${picks}, two months before January`, credits: true, secs: 20,
+    {speaker: 1, short: "Kernel", ask: `${team} · ${TEAM?.event || "Hack the Harvest 2026"}`, t: `${picks}, two months before January`, credits: true, secs: 20,
       b: "Acres of corn harvested for grain and chopped for silage, for the United States and every state, forecast as of November 15 and graded against NASS.",
       cue: "Start with the US silage map. Pause after the question.",
       notes: `How much corn will farmers harvest for grain, and how much will they chop for silage to feed livestock? We’re ${team}. We estimate both on November 15, about two months before USDA publishes its January totals.`,
       view: {layer: "forecast", crop: "silage", title: `${silage} · 2026 silage acres`,
         caption: "Across the US, lighter states have more corn grown for silage."}},
-    {short: "Your ask", ask: "What USDA asked for, at the November 14 Q&A", t: "Five things you asked for", secs: 25,
+    {speaker: 1, short: "Your ask", ask: "What USDA asked for, at the November 14 Q&A", t: "Five things you asked for", secs: 25,
       quote: "“I just need effectively two numbers, for the United States and for each state.”",
       list: [["Two numbers, US and each state", "Grain and silage acres, " + Math.max(nSt(gid), nSt(sid)) + " states"], ["Earlier than January", "Forecast as of Nov 15, replayed from Sep 15"],
         ["How confident are you", "80% ranges, checked against NASS"], ["Explain why you can or can't", "Grain yes; silage, the reasons and the fix"], ["One more consistent signal", "The harvest itself, seen from space"]],
       cue: "Read the quote. Point to Iowa on the map.",
-      notes: `Take Iowa. USDA needs separate numbers for grain and silage here, in every other state, and for the nation. How early can we deliver them? How far off might we be? And can we see the harvest from space?`,
+      notes: `Take Iowa. Last year, farmers harvested ${spokenAcres(hist("IA", hold)?.grain)} acres for grain and chopped ${acres(hist("IA", hold)?.silage)} for silage. USDA needs both numbers for each state and the nation. Can we deliver them early, show our uncertainty and check the harvest from space?`,
       view: {layer: "history", crop: "grain", year: hold, focus: ["IA"], title: `USDA · ${hold} grain acres`,
         caption: `Iowa in ${hold} · ${kfmt(hist("IA", hold)?.grain)} grain acres and ${kfmt(hist("IA", hold)?.silage)} silage acres.`}},
-    {short: "2026", ask: "Ask 1 · two numbers, US and each state", t: `2026 forecast · ${picks}`, secs: 28,
+    {speaker: 1, short: "2026", ask: "Ask 1 · two numbers, US and each state", t: `2026 forecast · ${picks}`, secs: 28,
       tiles: [{v: kfmt(us(gid).v), l: "Grain acres, US", s: rng(us(gid))}, {v: kfmt(us(sid).v), l: "Silage acres, US", s: rng(us(sid))}, {v: String(nSt(sid) || "—"), l: "States, each with a range", s: nc ? `plus ${nc.toLocaleString("en-US")} counties for silage` : ""}],
       math: [
         [`${grain} grain = FSA acres × r × λ`, "r is the three-year median NASS/FSA ratio. Use positive FSA acres and 0.25 ≤ r ≤ 4.0. Otherwise keep last year’s NASS acres.",
@@ -423,10 +423,10 @@ function briefingSteps() {
           `A is last year’s silage acreage after removing estimated drought chopping, with a floor of 30% of reported acres. We smooth on a log scale so proportional changes matter. With α = ${DR?.alpha ?? "—"}, last year gets ${DR ? Math.round(DR.alpha*100) : "—"}% of the weight and the earlier level gets ${DR ? Math.round((1-DR.alpha)*100) : "—"}%.`]],
       src: "Both forecasts exclude NASS’s current acreage forecast. Ranges use past errors. The 2025 widening factors are separate.",
       cue: "Read the two US totals, then point to the formulas below.",
-      notes: `For 2026, we forecast ${spokenAcres(us(gid).v)} acres of grain and ${spokenAcres(us(sid).v)} acres of silage. ${grain} adjusts farmers’ reports using the gap we usually see at harvest. ${silage} starts with a state’s recent silage acreage and adds extra chopping when yields fall sharply. How close were we last year?`,
+      notes: `For 2026, we forecast ${spokenAcres(us(gid).v)} acres of grain and ${spokenAcres(us(sid).v)} acres of silage. ${grain} multiplies reported grain acres by a historical correction. ${silage} starts with recent silage acreage and adds what farmers might chop because of drought. How close were we last year?`,
       view: {layer: "forecast", crop: "grain", title: `${grain} · 2026 grain acres`,
         caption: `Iowa accounts for ${kfmt(fcValue(gid,"IA")?.predicted)} forecast grain acres.`, outline: ["IA"]}},
-    {short: `Graded ${hold ?? ""}`, ask: "How it is judged · state and US error against the NASS final", t: `${picks} vs. NASS ${hold ?? "—"}`, secs: 30,
+    {speaker: 1, short: `Graded ${hold ?? ""}`, ask: "How it is judged · state and US error against the NASS final", t: `${picks} vs. NASS ${hold ?? "—"}`, secs: 30,
       tiles: [{v: sg1(G.us_error_pct), l: "Grain, US total", s: `same as last year ${sg1(G.baseline_us_error_pct)}`}, {v: pc1(G.state_error_pct), l: `Grain, by state (${G.n_states ?? "—"})`, s: `same as last year ${pc1(G.baseline_state_error_pct)}`},
         {v: sg1(Sl.us_error_pct), l: "Silage, US total", s: `same as last year ${sg1(Sl.baseline_us_error_pct)}`}, {v: pc1(Sl.state_error_pct), l: `Silage, by state (${Sl.n_states ?? "—"})`, s: `same as last year ${pc1(Sl.baseline_state_error_pct)}`}],
       b: `You told us NASS's own forecast usually lands within 3% of its final. Our ${hold} grain total missed by ${pc1(Math.abs(G.us_error_pct))}, silage by ${pc1(Math.abs(Sl.us_error_pct))}.`,
@@ -435,10 +435,10 @@ function briefingSteps() {
              ["US error = 100 × Σ(ŷ − y) / Σy", "ŷ is predicted acreage and y is the NASS final. Positive means the US forecast was high.",
           `Remove the absolute-value bars. High and low misses now offset one another. A positive answer means we overestimated US acreage. A negative answer means we underestimated it.`]],
       cue: "Compare the outlined states. Red means high and blue means low.",
-      notes: `We kept ${hold} out of training. Our US grain forecast was ${direction(G.us_error_pct)} and silage was ${direction(Sl.us_error_pct)}. Copying last year came closer on the US silage total. Look at silage. Iowa was ${miss(ia)} and Wisconsin ${miss(wi)}. Those misses nearly cancel nationally. Counting each state’s miss, we cut state error from ${pc1(Sl.baseline_state_error_pct)} to ${pc1(Sl.state_error_pct)}.`,
+      notes: `We kept ${hold} out of training. Our US grain forecast was ${direction(G.us_error_pct)} and silage was ${direction(Sl.us_error_pct)}. Repeating last year came closer on the US silage total. But Iowa was ${miss(ia)} and Wisconsin ${miss(wi)}. Those errors almost cancel. Counting both misses, we cut state error from ${pc1(Sl.baseline_state_error_pct)} to ${pc1(Sl.state_error_pct)}.`,
       view: {title: `${silage} · ${hold} silage forecast error`, vals: grade, div: true, fmt: sg1, focus: ["IA","WI"],
         ends: ["low", "near target", "high"], caption: `Silage acres · Iowa ${miss(ia)} · Wisconsin ${miss(wi)}`}},
-    {short: "Every year", ask: "Generalizes to other years", t: `${picks} vs. copying last year`, secs: 25,
+    {speaker: 1, short: "Every year", ask: "Generalizes to other years", t: `${picks} vs. copying last year`, secs: 25,
       tiles: [{v: `${gw} of ${gn}`, l: "Years grain beat last year", s: `${grainPair.period} · ${pc1(grainPair.a)} vs ${pc1(grainPair.b)}`}, {v: `${sw} of ${sn}`, l: "Years silage beat last year", s: `${silagePair.period} · ${pc1(silagePair.a)} vs ${pc1(silagePair.b)}`}],
       chart: yearsChart(BY, "grain", hold) + yearsChart(BY, "silage", hold), legend: true,
       src: `November 15 forecasts. Means and wins use only years with both scores, excluding the ${hold} holdout.`,
@@ -446,17 +446,17 @@ function briefingSteps() {
       notes: `Gold is Kernel. Gray repeats last year’s acreage. Across ${grainPair.period}, grain beat that baseline in ${gw} of ${gn} years. Silage beat it in ${sw} of ${sn}. The harder question is how wide a range we need around each forecast.`,
       view: {title: `${grain} · average absolute grain error, ${grainPair.period}`, vals: grainErrors, fmt: pc1, ramp: SEQ2,
         ends: ["closer", "", "larger miss"], caption: "Each state shows its average percentage miss. The lines compare acreage-weighted error by year."}},
-    {short: "Ranges", ask: "Ask 3 · how confident are you", t: `80% ranges for ${picks}`, secs: 20,
+    {speaker: 1, short: "Ranges", ask: "Ask 3 · how confident are you", t: `80% ranges for ${picks}`, secs: 20,
       tiles: [{v: `${gi} of ${gin}`, l: `Grain states inside, ${hold}`, s: G.inside80_backtest_rate != null ? `${pc1(G.inside80_backtest_rate)} in the backtest` : ""}, {v: `${si} of ${sin}`, l: `Silage states inside, ${hold}`, s: Sl.inside80_backtest_rate != null ? `${pc1(Sl.inside80_backtest_rate)} in the backtest` : ""}],
       b: `One widening factor per crop${k ? ` (×${k})` : ""} was fitted on the years before ${hold}, leaving one year out at a time. Then ${hold} was scored once.`,
       math: [["Range = forecast × exp(c ± k × h)", "c and h are the midpoint and half-width between the 10th and 90th percentiles of log(actual / forecast). k widens the range.",
           `Take the 10th and 90th percentiles of past log ratios of actual to forecast acres. Their midpoint is c and half their distance is h. Widen h by k. The minus sign gives the low end and the plus sign gives the high end. Exponentiating converts both to multipliers for the forecast.`]],
-      cue: "Return to Iowa and Wisconsin. Compare the two colors.",
-      notes: `We used past misses to set ranges that aim to cover four out of five outcomes. Then we checked them against ${hold}. The final values fell inside for ${gi} of ${gin} grain states and ${si} of ${sin} silage states. Wisconsin’s silage total landed inside. Iowa’s fell below its range.`,
+      cue: "Point to Iowa. Ask the last question, then pass to Speaker 2.",
+      notes: `Our ranges aim to cover four out of five outcomes. In ${hold}, they covered ${gi} of ${gin} grain states and ${si} of ${sin} silage states. Iowa’s silage total fell below its range. Why is silage harder to predict?`,
       view: {title: `${silage} · did the ${hold} silage total fall inside the 80% range?`, vals: coverage,
         binary: ["Outside", "Inside"], colors: ["#c7603a", "#177b79"], fmt: v => v ? "Inside" : "Outside", outline: ["IA","WI"],
         caption: `Iowa · ${kfmt(ia?.actual)} acres against ${kfmt(ia?.lo80)}–${kfmt(ia?.hi80)}. Wisconsin · ${kfmt(wi?.actual)} against ${kfmt(wi?.lo80)}–${kfmt(wi?.hi80)}.`}},
-    {short: "Why / why not", ask: "Ask 4 · explain why you can or can't", t: `${grain} and ${silage} · testing ${variants.join(" and ")}`, secs: 32,
+    {speaker: 2, short: "Why / why not", ask: "Ask 4 · explain why you can or can't", t: `${grain} and ${silage} · testing ${variants.join(" and ")}`, secs: 32,
       list: [["Forecast later: Sep 15 → Nov 15", `grain ${pc1(lt("grain", "sep"))} → ${pc1(lt("grain", "nov"))}; silage ${pc1(lt("silage", "sep"))} → ${pc1(lt("silage", "nov"))}`],
         ...(b8 != null ? [["Add dairy herds and FSA failed acres (B-S8)", `${pc1(b6b)} → ${pc1(b8)}`]] : []), ...(b7 != null ? [["Pin states to a national total (B-S7)", `${pc1(b6a)} → ${pc1(b7)}`]] : [])],
       math: [
@@ -465,12 +465,12 @@ function briefingSteps() {
         ...(b7 != null ? [[`B-S7 = ${silage} × √(last US / forecast US)`, "Scale each state by the same factor using last year’s final and this year’s forecast.",
           `Multiply every state by the same square-root factor. This puts the new US total at the geometric mean of last year’s actual total and this year’s ${silage} total. State shares stay the same.`]] : [])],
       src: `Silage error by state, mean over the backtest years${y8 ? ` (B-S8 compared over ${y8[0]}–${y8[1]})` : ""}.`,
-      cue: "Point to blue states where B-S8 helped. Then compare the totals.",
-      notes: `Waiting from September to November helped grain more than silage. We also tried adding dairy and farm reports in B-S8 and adjusting the national total in B-S7. B-S8 helped in some states. Overall, both raised state error slightly, so we kept ${silage}. One reason silage is hard is that drought can change a farmer’s harvest decision.`,
+      cue: "Take over on slide 7. Answer the question and point to the blue states.",
+      notes: `Because a farmer can change plans. Corn planted for grain can become silage if drought hits. Waiting until November helped grain more than silage. We tried adding dairy and farm reports in B-S8 and adjusting the national total in B-S7. B-S8 helped in the blue states, but both alternatives raised overall state error slightly. We kept ${silage}.`,
       view: {title: `B-S8 vs. ${silage} · change in mean absolute error`, vals: delta, div: true,
         fmt: v => sg1(v).replace("%"," pp"), ends: ["B-S8 closer", "similar", "B-S6 closer"],
         caption: `Adding dairy and farm reports · blue means a smaller miss, red a larger one. ${y8 ? y8.join("–") : ""}, percentage points.`}},
-    {short: "Weather", ask: "Trap: the satellite signal alone, without weather and prices", t: `${silage} silage · what drought changes`, secs: 24,
+    {speaker: 2, short: "Weather", ask: "Trap: the satellite signal alone, without weather and prices", t: `${silage} silage · what drought changes`, secs: 24,
       tiles: [{v: w12 ? kfmt(w12.moved) : "—", l: "More silage acres if 2012 repeats", s: w12 ? `US silage ${kfmt(w12.us0)} → ${kfmt(w12.us1)}` : ""}, {v: (cowsUS / 1e6).toFixed(1) + "M", l: `Milk cows, ${EXT.county.census_years.at(-1)} Census`, s: "silage is grown near them"}],
       math: [
         ["f = 1 − forecast yield / trend yield", "The trend uses a line fitted to at least five final yields from the previous ten years.",
@@ -483,7 +483,7 @@ function briefingSteps() {
       notes: `What if we replayed the 2012 drought on today’s acres? When yield falls more than ${DR ? 100 * DR.threshold : "—"}% below trend, we estimate how much extra corn farmers might chop. Illinois alone adds about ${replay.IL == null ? "—" : acres(Math.round(replay.IL / 1000) * 1000)} acres. Nationally, we add about ${w12 ? (Math.round(w12.moved / 1000) * 1000).toLocaleString("en-US") : "—"} silage acres. Can we see that harvest decision from space?`,
       view: {title: `${silage} · extra silage acres in a 2012 drought replay`, vals: replay, ramp: SEQ2, fmt: kfmt,
         focus: ["IL"], caption: `Illinois · ${acres(replay.IL)} extra acres if 2012 yield losses repeat on today’s acreage.`}},
-    {short: "From space", ask: "Ask 5 · a signal NASS doesn't use for acreage", t: "Sentinel-2 field rule · silage or grain?", secs: 36,
+    {speaker: 2, short: "From space", ask: "Ask 5 · a signal NASS doesn't use for acreage", t: "Sentinel-2 field rule · silage or grain?", secs: 36,
       tiles: [{v: FIELDS ? `${FIELDS.correct} of ${FIELDS.n}` : "—", l: "Correct Maryland field-year calls", s: "labels from USDA ARS Beltsville"}, {v: FIELDS?.cutoff != null ? `< ${FIELDS.cutoff} days` : "—", l: "80% to 20% greenness", s: "one cut-off, learned in Quebec"}],
       math: [
         ["NDVI = (NIR − red) / (NIR + red)", "Use near-infrared and red light to track greenness. Smooth the daily curve over 15 days.",
@@ -493,25 +493,25 @@ function briefingSteps() {
         [`X < ${cutoff} + 3 and winter NDVI > 0.65`, "Also call silage under this condition in winter-vegetation counties. Otherwise call grain.",
           `For a borderline drop, allow three extra days only in a county with winter vegetation and only if median winter NDVI exceeds 0.65. Otherwise the rule calls grain.`]],
       src: "USDA labels come from one Maryland research farm. These field calls do not enter the acreage forecasts.",
-      cue: "Trace Field 280’s drop. Click Field 24 to compare, then try the live check.",
+      cue: "Show Field 280, then click Field 24. Run the live check only if time permits.",
       demo: demo ? `Any field in the US (live) → paste ${demo.lat.toFixed(5)}, ${demo.lon.toFixed(5)} → Set pin → Season ${demo.year} → Check this field. The live check samples a 45 m radius. Compare its drop time with the whole field. If the archive is slow, return to USDA test fields → ${demo.year} → Field ${demo.field}.` : "",
-      notes: `Now we’re at one USDA research farm in Beltsville, Maryland. We checked ${nFields ?? "—"} fields across ${FIELDS?.n ?? "—"} field-seasons. The gold outline marks Field ${demo?.field ?? "—"}. Its greenness dropped in ${demo?.features.drop_days ?? "—"} days. That’s under ${cutoff} days, a sign it was chopped green for silage. Field ${slow?.field ?? "—"} faded over ${slow?.features.drop_days ?? "—"} days as grain dried. USDA confirms both. We got ${FIELDS?.correct ?? "—"} of ${FIELDS?.n ?? "—"} right.`,
+      notes: `Here’s one USDA research farm in Beltsville, Maryland. We checked ${nFields ?? "—"} fields across ${FIELDS?.n ?? "—"} field-seasons. The gold outline marks Field ${demo?.field ?? "—"}. Its greenness dropped in ${demo?.features.drop_days ?? "—"} days. That’s under ${cutoff} days, a sign it was chopped green for silage. Field ${slow?.field ?? "—"} faded over ${slow?.features.drop_days ?? "—"} days as grain dried. USDA confirms both. We got ${FIELDS?.correct ?? "—"} of ${FIELDS?.n ?? "—"} right. Would the same rule work elsewhere?`,
       view: {field: true, focus: ["MD"], vals: {MD: nFields}, title: "Beltsville, Maryland · USDA research farm",
         caption: `${nFields ?? "—"} fields · ${FIELDS?.n ?? "—"} harvest records · ${FIELDS?.correct ?? "—"} correct calls`},
       go: () => openFieldCard("test", demo), done: closeFieldCard},
-    {short: "Traps", ask: "The traps you warned us about", t: "Sentinel-2 field rule across regions", secs: 27,
+    {speaker: 2, short: "Traps", ask: "The traps you warned us about", t: "Sentinel-2 field rule across regions", secs: 27,
       list: [["One harvest calendar", early && late ? `Half of silage chopped by ${doyDate(early[1].typical_half_doy)} in ${NAMES[early[0]] || early[0]}, ${doyDate(late[1].typical_half_doy)} in ${NAMES[late[0]] || late[0]}: each field is read from its own peak` : "Each field is read from its own peak"],
         ["Soil colour differs by region", "The rule uses each field's own green-to-bare range, never a fixed threshold"], ["Clouds", "Cloudy pixels are dropped one by one; the curve is smoothed across passes"],
         ["Satellite alone", "Certified acres, drought and yield go in first"], ["Over-calibrating to one place", "Cut-off learned in Quebec, tested in Maryland: another country, another soil"]],
       cue: "Move from Maryland to the two outlined states. Read their dates.",
-      notes: `Would the same calendar work everywhere? Half the silage harvest typically happens by ${early ? doyDate(early[1].typical_half_doy) : "—"} in ${early ? NAMES[early[0]] : "—"} and ${late ? doyDate(late[1].typical_half_doy) : "—"} in ${late ? NAMES[late[0]] : "—"}. We start each field’s clock at its own peak and measure the drop against its own range. We learned the cutoff in Quebec and tested it in Maryland. We still need evidence from more regions.`,
+      notes: `Timing is the challenge. Half the silage harvest typically happens by ${early ? doyDate(early[1].typical_half_doy) : "—"} in ${early ? NAMES[early[0]] : "—"} and ${late ? doyDate(late[1].typical_half_doy) : "—"} in ${late ? NAMES[late[0]] : "—"}. We start each field’s clock at its own peak and measure the drop against its own range. We learned the cutoff in Quebec and tested it in Maryland. We still need evidence from more regions.`,
       view: {layer: "harvest", title: "Typical date half the silage has been chopped", focus: [early?.[0], late?.[0]],
         caption: [early,late].filter(Boolean).map(([st,r]) => `${NAMES[st]} · ${doyDate(r.typical_half_doy)}`).join("     /     ")}},
-    {short: "$100M?", ask: "“Would you bet 100 million dollars on your answer?”", t: `${grain} grain leads. ${silage} silage needs more evidence.`, secs: 28,
+    {speaker: 2, short: "$100M?", ask: "“Would you bet 100 million dollars on your answer?”", t: `${grain} grain leads. ${silage} silage needs more evidence.`, secs: 28,
       b: `Grain beat last year in ${gw} of ${gn} years and landed ${pc1(Math.abs(G.us_error_pct))} from NASS's ${hold} total. Silage beat last year in ${sw} of ${sn}. The next test is whether field observations improve the state forecasts. After Finish, use “Find your area” to explore a county.`,
       src: `Code and data are open: ${REPO_URL().replace("https://", "")}`, credits: true,
       cue: "Pause on the final question. Click Finish after the closing line.",
-      notes: `Where would I put the most confidence? Grain. For silage, I’d use the range and keep watching the harvest. Our next test is whether those field observations can reduce state errors across different regions. For now, the field rule stays separate from both acreage forecasts. Thank you.`,
+      notes: `So where would we put our money? Grain. For silage, we’d report the range and keep watching the harvest. Our next test is whether field observations reduce state errors across regions. For now, the satellite check stays separate from both acreage forecasts. Thank you.`,
       view: {layer: "forecast", crop: "silage", title: `${silage} · 2026 silage acres`,
         caption: `US forecast · ${kfmt(us(gid).v)} grain acres and ${kfmt(us(sid).v)} silage acres. Field checks are a separate test.`}},
   ];
@@ -635,9 +635,9 @@ function openNotes() {   // presenter window: the script for this step, the next
   NOTESW.document.body.innerHTML = `<style>body{background:#11151b;color:#e6e9ee;font:17px/1.55 -apple-system,Segoe UI,sans-serif;margin:0;padding:20px 24px}
 #clock{display:flex;flex-wrap:wrap;gap:8px 16px;font:600 14px ui-monospace,Menlo,monospace;color:#9aa4b2;margin-bottom:12px}#clock span{white-space:nowrap}#clock b{color:#e3b341;font-size:21px}#pace.late{color:#f08a7a}#pace.ok{color:#7cc49a}
 h1{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#e3b341;margin:16px 0 4px}h2{font-size:22px;margin:0 0 10px}#say{font-size:20px;line-height:1.55}#next{color:#9aa4b2;border-top:1px solid #2a3240;margin-top:18px;padding-top:10px}
-#cue{color:#e3b341;font-size:15px;margin-bottom:8px}#demo{margin-top:10px;font-size:15px}#math dt{font:600 15px/1.5 ui-monospace,monospace;color:#e3b341;overflow-wrap:anywhere}#math dd{margin:4px 0 14px;font-size:16px}
+#speaker{font-size:17px}#ask{font-size:13px;color:#9aa4b2;margin-bottom:6px}#cue{color:#e3b341;font-size:15px;margin-bottom:8px}#demo{margin-top:10px;font-size:15px}#math dt{font:600 15px/1.5 ui-monospace,monospace;color:#e3b341;overflow-wrap:anywhere}#math dd{margin:4px 0 14px;font-size:16px}
 small{color:#9aa4b2}</style><div id="clock"><span>Total <b id="tot"></b></span><span>This step <b id="stp"></b></span><span id="pace"></span></div>
-<h1 id="ask"></h1><h2 id="ttl"></h2><div id="cue"></div><div id="say"></div><div id="demo"></div><section id="extra"><h1>How to explain the equations</h1><dl id="math"></dl></section><div id="next"></div><p><small>Keys work here too: → next, ← back, Esc ends the briefing.</small></p>`;
+<h1 id="speaker"></h1><div id="ask"></div><h2 id="ttl"></h2><div id="cue"></div><div id="say"></div><div id="demo"></div><section id="extra"><h1>How to explain the equations</h1><dl id="math"></dl></section><div id="next"></div><p><small>Keys work here too: → next, ← back, Esc ends the briefing.</small></p>`;
   NOTESW.addEventListener("keydown", briefKey, true); renderNotes();
 }
 function renderNotes() {
@@ -648,12 +648,13 @@ function renderNotes() {
   const p = d.getElementById("pace"); if (p) { const late = tot > cum; p.className = late ? "late" : "ok"; p.textContent = late ? `${mmss(tot - cum)} behind` : `move on by ${mmss(cum)}`; }
   if (d.body.dataset.step == BSTEP) return;
   d.body.dataset.step = BSTEP;
+  set("speaker", `Speaker ${st.speaker} · ${mmss(cum - st.secs)}–${mmss(cum)}`);
   set("cue", st.cue || ""); set("demo", st.demo || "");
   d.getElementById("extra").hidden = !st.math;
   const term = (tag, value) => { const node = d.createElement(tag); node.textContent = value; return node; };
   d.getElementById("math").replaceChildren(...(st.math || []).flatMap(([eq, note, talk]) => [term("dt", eq), term("dd", talk || note)]));
   NOTESW.scrollTo(0, 0);
-  set("ask", `${BSTEP + 1} / ${BSTEPS.length} · ${st.ask || ""}`); set("ttl", st.t); set("say", st.notes || st.b || ""); set("next", nx ? `Next: ${nx.t}` : "Last step: take questions.");
+  set("ask", `${BSTEP + 1} / ${BSTEPS.length} · ${st.ask || ""}`); set("ttl", st.t); set("say", st.notes || st.b || ""); set("next", nx ? `${nx.speaker !== st.speaker ? "Hand off to Speaker " + nx.speaker : "Next"} · ${nx.t}` : "Finish and take questions together.");
 }
 function briefKey(e) {
   if (["INPUT", "SELECT"].includes(e.target.tagName) && e.key != "Escape") return;

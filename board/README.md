@@ -31,6 +31,8 @@ Press **Refresh** on the page after a model finishes a run.
   Face page, **N** opens the corresponding page of the PDF. Esc exits. The live script is in `board/story.js`
   and team names come from `board/team.json`. The **Briefing guide (PDF)** link beside Briefing mode opens
   the [four-page script](briefing-guide.pdf) and is also available in the offline snapshot.
+  In the [two-speaker transcript](../DOCS/presentation_usda.md), Speaker 1 covers slides 1–6 and
+  hands off to Speaker 2 for slides 7–11 at 2:28. The script allows 4:55 for the talk.
   The map moves from the national forecast to state examples, including the offsetting 2025 silage misses
   in Iowa and Wisconsin and the drought replay in Illinois. It hides saved pins and overlays while presenting
   and restores the original view on exit. The map respects the browser's reduced motion preference.
