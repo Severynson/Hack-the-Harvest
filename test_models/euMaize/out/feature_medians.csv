@@ -1,0 +1,9 @@
+source,label,drydown_days,fade_days,green_at_cut,max_drop,max_drop_rate,ndmi_before_cut,ndti_post,peak_to_cut
+austria_2024,grain,22.0,17.0,0.79,0.29,0.022,0.244,0.145,65.0
+austria_2024,silage,10.0,15.0,0.868,0.507,0.041,0.338,0.141,62.0
+maryland,grain,20.0,20.0,0.809,0.195,0.026,0.238,0.186,52.0
+maryland,silage,8.5,13.0,0.911,0.554,0.053,0.382,0.112,58.0
+netherlands_2025,grain,22.0,18.0,0.811,0.28,0.025,0.298,0.116,59.0
+netherlands_2025,silage,20.0,15.0,0.839,0.422,0.036,0.318,0.047,58.0
+quebec_2023,grain,0.0,15.0,0.953,0.312,0.054,0.315,0.153,55.0
+quebec_2023,silage,0.0,10.0,0.966,0.34,0.053,0.359,0.122,55.0
