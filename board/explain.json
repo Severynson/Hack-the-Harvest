@@ -1,108 +1,418 @@
 {
  "about": "Plain-English guide to the three models we use and the groups of models we tried and dropped. Text only: every number on the 'How the models work' tab is computed from the board's backtests (same years for both sides of each comparison). Each model on the board belongs to exactly one group below; a model in no group shows under 'Other'.",
  "rules": [
-  ["Same test for everyone", "Every past year was forecast as of November 15, using only what was known that day."],
-  ["Beat “copy last year”", "A model that can't beat last year's number has nothing to offer."],
-  ["Never use NASS's acreage forecast", "That is almost the answer itself. NASS needs a signal it doesn't already have."],
-  ["Simpler wins a close race", "A bigger model has to win by more than the normal swing from one year to the next."],
-  ["Grade the last year once", "2025 was locked away and scored only at the end."]
+  [
+   "Same test for everyone",
+   "Every past year was forecast as of November 15, using only what was known that day."
+  ],
+  [
+   "Beat “copy last year”",
+   "A model that can't beat last year's number has nothing to offer."
+  ],
+  [
+   "Never use NASS's acreage forecast",
+   "That is almost the answer itself. NASS needs a signal it doesn't already have."
+  ],
+  [
+   "Simpler wins a close race",
+   "A bigger model has to win by more than the normal swing from one year to the next."
+  ],
+  [
+   "Grade the last year once",
+   "2025 was locked away and scored only at the end."
+  ]
  ],
  "headline": [
-  {"key": "grain", "crop": "grain", "model": "A-G9", "chip": "Grain", "title": "The grain model",
+  {
+   "key": "grain",
+   "crop": "grain",
+   "model": "A-G9",
+   "chip": "Grain",
+   "title": "The grain model",
    "answers": "How many acres of corn will be harvested for grain?",
    "steps": [
-    ["Start with what farmers reported", "Every summer, farmers tell USDA's Farm Service Agency (FSA) how much corn they planted and whether it is for grain."],
-    ["Correct for the usual gap", "In each state, NASS's final count and the FSA report differ by a steady amount. We use the typical gap from the last three years, so one odd year can't throw it off."],
-    ["Check the national total", "We add the states up and scale them so the US total agrees with the same calculation done for the whole country."]
+    [
+     "Start with what farmers reported",
+     "Every summer, farmers tell USDA's Farm Service Agency (FSA) how much corn they planted and whether it is for grain."
+    ],
+    [
+     "Correct for the usual gap",
+     "In each state, NASS's final count and the FSA report differ by a steady amount. We use the typical gap from the last three years, so one odd year can't throw it off."
+    ],
+    [
+     "Check the national total",
+     "We add the states up and scale them so the US total agrees with the same calculation done for the whole country."
+    ]
    ],
    "why": "Farmers have already reported most of the answer by late summer. That report sits close to NASS's final count, and the gap barely changes from year to year, so a simple correction is enough. Models that also learned from weather, prices and crop condition had too few past years to learn from, and did no better.",
-   "strong": ["Built on a real count of acres, not a guess", "The same small correction every year, so it is easy to check", "Uses no NASS forecast, so it is a second opinion NASS can use", "Ready by mid-September"],
-   "weak": ["Nothing to work with before the FSA reports arrive in summer", "Slow to notice farmers who change plans after reporting, such as chopping a failed crop", "NASS's own November forecast is still slightly closer on average over past years"]
+   "strong": [
+    "Built on a real count of acres, not a guess",
+    "The same small correction every year, so it is easy to check",
+    "Uses no NASS forecast, so it is a second opinion NASS can use",
+    "Ready by mid-September"
+   ],
+   "weak": [
+    "Nothing to work with before the FSA reports arrive in summer",
+    "Slow to notice farmers who change plans after reporting, such as chopping a failed crop",
+    "NASS's own November forecast is still slightly closer on average over past years"
+   ],
+   "source": "Numbers from model A-G9 (test_models/variations/grain_variants/run.py, results in test_models/boardExport).",
+   "math": [
+    [
+     "r_s = median_{k=1..3} ( NASS_{s,t−k} / FSA_{s,t−k} )",
+     "each state's usual gap, last 3 years"
+    ],
+    [
+     "ŷ_s = FSA_{s,t} × r_s",
+     "if FSA_{s,t} > 0 and r_s is sane; else ŷ_s = NASS_{s,t−1}"
+    ],
+    [
+     "R = median_{k=1..3} ( Σ_s NASS_{s,t−k} / Σ_s FSA_{s,t−k} )",
+     "the national gap"
+    ],
+    [
+     "ŷ_s ← ŷ_s × ( Σ_s FSA_{s,t} × R ) / Σ_s ŷ_s",
+     "scale states to the national total"
+    ]
+   ],
+   "where": "FSA = acres certified for grain (FSA crop acreage file as of the forecast date). NASS = NASS final acres harvested for grain. s = state, t = year."
   },
-  {"key": "silage", "crop": "silage", "model": "B-S6", "chip": "Silage", "title": "The silage model",
+  {
+   "key": "silage",
+   "crop": "silage",
+   "model": "B-S6",
+   "chip": "Silage",
+   "title": "The silage model",
    "answers": "How many acres of corn will be chopped for silage?",
    "steps": [
-    ["Start from the usual level", "Take each state's silage acres over recent years and smooth them, so an unusual year is pulled back toward normal."],
-    ["Add chopping when the crop fails", "When NASS's in-season yield forecast drops below normal, growers chop failing grain corn for cattle feed. We add acres in step with the size of the shortfall."],
-    ["Keep NASS's acreage forecast out", "Only the yield forecast goes in, never NASS's acreage numbers."]
+    [
+     "Start from the usual level",
+     "Take each state's silage acres over recent years and smooth them, so an unusual year is pulled back toward normal."
+    ],
+    [
+     "Add chopping when the crop fails",
+     "When NASS's in-season yield forecast drops below normal, growers chop failing grain corn for cattle feed. We add acres in step with the size of the shortfall."
+    ],
+    [
+     "Keep NASS's acreage forecast out",
+     "Only the yield forecast goes in, never NASS's acreage numbers."
+    ]
    ],
    "why": "Silage acres move for two reasons: they drift back toward normal, and they jump in bad years. This model captures both with almost nothing else. Bigger models fed with weather, prices, dairy herds and paperwork did about the same. A few came out slightly ahead on past years, but by much less than the normal swing from year to year, so the simpler model stays.",
-   "strong": ["Two parts, each with a plain reason", "Reacts to drought, the main reason farmers switch from grain to silage", "Beat “copy last year” in most past years", "Lets you ask “what if a drought like 2012 came back?”"],
-   "weak": ["Its misses by state are still large: silage is the hard number", "Misses switching that has nothing to do with yield, such as a new dairy or a price swing", "Uses NASS's yield forecast, so it is not fully independent of NASS", "Can't see what farmers actually did at harvest"]
+   "strong": [
+    "Two parts, each with a plain reason",
+    "Reacts to drought, the main reason farmers switch from grain to silage",
+    "Beat “copy last year” in most past years",
+    "Lets you ask “what if a drought like 2012 came back?”"
+   ],
+   "weak": [
+    "Its misses by state are still large: silage is the hard number",
+    "Misses switching that has nothing to do with yield, such as a new dairy or a price swing",
+    "Uses NASS's yield forecast, so it is not fully independent of NASS",
+    "Can't see what farmers actually did at harvest"
+   ],
+   "source": "Numbers from model B-S6 (test_models/variations/silage_combos/run.py); the same terms are recomputed live in board/drought.py.",
+   "math": [
+    [
+     "f_{s,t} = 1 − Y^{nov}_{s,t} / trend_{s,t}",
+     "yield shortfall; trend = line through the previous 10 final yields"
+    ],
+    [
+     "c_{s,t} = γ × max(0, f_{s,t} − θ) × G_{s,t−1}",
+     "acres chopped because the crop failed"
+    ],
+    [
+     "L_{s,t} = α·ln( max(S_{s,t−1} − c_{s,t−1}, 0.3·S_{s,t−1}) ) + (1−α)·L_{s,t−1}",
+     "smoothed usual level (log acres)"
+    ],
+    [
+     "ŷ_{s,t} = exp(L_{s,t}) + c_{s,t}",
+     "the forecast"
+    ]
+   ],
+   "where": "S = NASS final silage acres. G = NASS final grain acres. Y^{nov} = NASS November yield forecast. γ = {gamma}, α = {alpha}, θ = {threshold}: picked to minimise the miss on years before t only."
   },
-  {"key": "field", "crop": "field", "model": "Field rule", "chip": "Field check", "title": "The satellite field check",
+  {
+   "key": "field",
+   "crop": "field",
+   "model": "Field rule",
+   "chip": "Field check",
+   "title": "The satellite field check",
    "answers": "Was this field chopped for silage or harvested for grain?",
    "steps": [
-    ["Confirm it is corn", "USDA's Cropland Data Layer says what grew at that spot that year. Anything that isn't corn is skipped."],
-    ["Read the greenness", "Every Sentinel-2 satellite picture of the field over the season, with cloudy pixels removed, becomes one smooth greenness curve."],
-    ["Time the drop", "From the summer peak, count the days greenness takes to fall most of the way. A fast drop means the whole plant was chopped at once. A slow fade means it dried in the field for grain."]
+    [
+     "Confirm it is corn",
+     "USDA's Cropland Data Layer says what grew at that spot that year. Anything that isn't corn is skipped."
+    ],
+    [
+     "Read the greenness",
+     "Every Sentinel-2 satellite picture of the field over the season, with cloudy pixels removed, becomes one smooth greenness curve."
+    ],
+    [
+     "Time the drop",
+     "From the summer peak, count the days greenness takes to fall most of the way. A fast drop means the whole plant was chopped at once. A slow fade means it dried in the field for grain."
+    ]
    ],
    "why": "Chopping is the one thing that separates the two crops, and it can be seen from space. The rule is a single cut-off that anyone can check by eye on the chart. It was learned on Quebec fields and never tuned on Maryland, yet it got almost all of USDA's labeled Maryland fields right. Machine-learned field models scored better on thousands of Quebec fields, but were no better on USDA's own fields and are much harder to explain.",
-   "strong": ["Sees the harvest itself, which no report records", "Works anywhere there are satellite pictures", "Uses a signal NASS doesn't use for acreage", "Each call comes with the chart that explains it"],
-   "weak": ["Tested on fields from one research farm, not the whole country", "On large sets of fields it calls too many fields silage", "Needs clear pictures around harvest time", "Not yet part of the state numbers: when we added a satellite share to the state models, every one got worse"]
+   "strong": [
+    "Sees the harvest itself, which no report records",
+    "Works anywhere there are satellite pictures",
+    "Uses a signal NASS doesn't use for acreage",
+    "Each call comes with the chart that explains it"
+   ],
+   "weak": [
+    "Tested on fields from one research farm, not the whole country",
+    "On large sets of fields it calls too many fields silage",
+    "Needs clear pictures around harvest time",
+    "Not yet part of the state numbers: when we added a satellite share to the state models, every one got worse"
+   ],
+   "source": "Calls from the rule in board/fieldrule.py, on Sentinel-2 L2A pictures.",
+   "math": [
+    [
+     "NDVI = (NIR − Red) / (NIR + Red)",
+     "per picture: median of clear pixels, then a 15-day running mean"
+    ],
+    [
+     "low = min NDVI, day 90–170;   peak = max NDVI, day 170–290",
+     "the field's own range"
+    ],
+    [
+     "d_p = first day after the peak with NDVI ≤ low + p·(peak − low)",
+     "p = 0.8 and 0.2"
+    ],
+    [
+     "X = d_0.2 − d_0.8",
+     "days from 80% to 20% green"
+    ],
+    [
+     "silage if X < {cutoff}; else grain",
+     "borderline X < {cutoff}+3 also counts as silage if the field is green again in winter (NDVI > 0.65) in a cover-crop county"
+    ]
+   ],
+   "where": "Only points USDA's Cropland Data Layer marks as corn that year are read."
   }
  ],
  "families": [
-  {"key": "g-fsa", "crop": "grain", "ours": true, "name": "Start from FSA reports",
+  {
+   "key": "g-fsa",
+   "crop": "grain",
+   "ours": true,
+   "name": "Start from FSA reports",
    "idea": "Take the acres farmers reported to FSA and correct them by the usual gap to NASS.",
-   "strong": "Steady and close to the answer.", "weak": "The versions differ only in how the gap is averaged, so they score almost the same.",
+   "strong": "Steady and close to the answer.",
+   "weak": "The versions differ only in how the gap is averaged, so they score almost the same.",
    "verdict": "Our grain model comes from this group. Averaging the gap over three years and checking the national total made it the steadiest.",
-   "members": ["boardExport/grain/A-G1", "boardExport/grain/A-G2", "boardExport/grain/A-G3", "boardExport/grain/A-G4", "boardExport/grain/A-G5", "boardExport/grain/A-G9"]},
-  {"key": "g-planted", "crop": "grain", "name": "Start from NASS's planted acres",
+   "members": [
+    "boardExport/grain/A-G1",
+    "boardExport/grain/A-G2",
+    "boardExport/grain/A-G3",
+    "boardExport/grain/A-G4",
+    "boardExport/grain/A-G5",
+    "boardExport/grain/A-G9"
+   ]
+  },
+  {
+   "key": "g-planted",
+   "crop": "grain",
+   "name": "Start from NASS's planted acres",
    "idea": "Take NASS's planted acres and multiply by the share usually harvested for grain.",
-   "strong": "The best version is as accurate as ours.", "weak": "Leans on NASS's own survey from this year, so it tells NASS nothing new.",
+   "strong": "The best version is as accurate as ours.",
+   "weak": "Leans on NASS's own survey from this year, so it tells NASS nothing new.",
    "verdict": "A tie. We kept the version that brings NASS a source it doesn't have.",
-   "members": ["boardExport/grain/B-G0", "boardExport/grain/B-G1", "boardExport/grain/B-G5", "boardExport/grain/B-G6", "boardExport/grain/B-G7"]},
-  {"key": "g-signals", "crop": "grain", "name": "Learn from season signals",
+   "members": [
+    "boardExport/grain/B-G0",
+    "boardExport/grain/B-G1",
+    "boardExport/grain/B-G5",
+    "boardExport/grain/B-G6",
+    "boardExport/grain/B-G7"
+   ]
+  },
+  {
+   "key": "g-signals",
+   "crop": "grain",
+   "name": "Learn from season signals",
    "idea": "Regressions and boosted trees that learn how weather, crop condition and prices move the grain share.",
-   "strong": "Could in principle catch an unusual year.", "weak": "Too few past years to learn from, so they pick up noise. Hard to explain.",
+   "strong": "Could in principle catch an unusual year.",
+   "weak": "Too few past years to learn from, so they pick up noise. Hard to explain.",
    "verdict": "Not better than the simple FSA correction.",
-   "members": ["boardExport/grain/B-G2", "boardExport/grain/B-G3", "boardExport/grain/B-G4", "danielModel/grain/grain_gbt_independent", "danielModel/grain/grain_gbt_independent_medium"]},
-  {"key": "g-copy", "crop": "grain", "yardstick": true, "name": "Copy last year",
+   "members": [
+    "boardExport/grain/B-G2",
+    "boardExport/grain/B-G3",
+    "boardExport/grain/B-G4",
+    "danielModel/grain/grain_gbt_independent",
+    "danielModel/grain/grain_gbt_independent_medium"
+   ]
+  },
+  {
+   "key": "g-copy",
+   "crop": "grain",
+   "yardstick": true,
+   "name": "Copy last year",
    "idea": "This year's acres equal last year's.",
-   "strong": "Needs no data at all.", "weak": "Misses every change in planting.",
+   "strong": "Needs no data at all.",
+   "weak": "Misses every change in planting.",
    "verdict": "The floor every model has to beat.",
-   "members": ["kernel/grain/same_as_last_year", "testModel/grain/persistence"]},
-  {"key": "g-nass", "crop": "grain", "yardstick": true, "name": "NASS's own forecast",
+   "members": [
+    "kernel/grain/same_as_last_year",
+    "testModel/grain/persistence"
+   ]
+  },
+  {
+   "key": "g-nass",
+   "crop": "grain",
+   "yardstick": true,
+   "name": "NASS's own forecast",
    "idea": "NASS's November grain forecast, or a model that adjusts it.",
-   "strong": "The most accurate number available.", "weak": "It is NASS's own number, so it gives NASS nothing new.",
+   "strong": "The most accurate number available.",
+   "weak": "It is NASS's own number, so it gives NASS nothing new.",
    "verdict": "The bar to match, not a candidate. Our grain model comes close without using it.",
-   "members": ["kernel/grain/nass_latest", "danielModel/grain/nass_latest", "testModel/grain/nass_latest", "testModel/grain/US model: jan_grain.nass_nov", "danielModel/grain/grain_gbt_correction", "testModel/grain/regression"]},
-
-  {"key": "s-drought", "crop": "silage", "ours": true, "name": "Usual level plus drought chopping",
+   "members": [
+    "kernel/grain/nass_latest",
+    "danielModel/grain/nass_latest",
+    "testModel/grain/nass_latest",
+    "testModel/grain/US model: jan_grain.nass_nov",
+    "danielModel/grain/grain_gbt_correction",
+    "testModel/grain/regression"
+   ]
+  },
+  {
+   "key": "s-drought",
+   "crop": "silage",
+   "ours": true,
+   "name": "Usual level plus drought chopping",
    "idea": "Each state's smoothed level, plus extra chopping when the crop fails.",
-   "strong": "Simple, and reacts to the main reason farmers switch.", "weak": "Variants that also used drought maps, a national total or dairy data did no better.",
+   "strong": "Simple, and reacts to the main reason farmers switch.",
+   "weak": "Variants that also used drought maps, a national total or dairy data did no better.",
    "verdict": "Our silage model comes from this group. The drought-map version stays a scenario: it reacts to drought over irrigated corn that never lost yield.",
-   "members": ["boardExport/silage/B-S6", "kernel/silage/smoothed_chopping", "boardExport/silage/A-S7", "silageRecon/silage/B-S7", "silageDairy/silage/B-S8"]},
-  {"key": "s-level", "crop": "silage", "name": "Pull toward the usual level",
+   "members": [
+    "boardExport/silage/B-S6",
+    "kernel/silage/smoothed_chopping",
+    "boardExport/silage/A-S7",
+    "silageRecon/silage/B-S7",
+    "silageDairy/silage/B-S8"
+   ]
+  },
+  {
+   "key": "s-level",
+   "crop": "silage",
+   "name": "Pull toward the usual level",
    "idea": "Last year's acres pulled toward the recent average, or a plain average of recent years.",
-   "strong": "Hard to beat, because silage acres do drift back toward normal.", "weak": "Blind to drought, so it misses the years when farmers switch.",
+   "strong": "Hard to beat, because silage acres do drift back toward normal.",
+   "weak": "Blind to drought, so it misses the years when farmers switch.",
    "verdict": "Our model is this idea plus the drought part, which is what moves it ahead.",
-   "members": ["boardExport/silage/A-S1", "boardExport/silage/B-S0", "kernel/silage/reversion_only", "accuracy/state/silage/ridge_reversion", "accuracy/state/silage/state_trend", "danielModel/silage/mean_of_last_3", "danielModel/silage/nodrift_nass", "accuracy/national/silage/mean3", "testModel/silage/US model: silage.mean5"]},
-  {"key": "s-signals", "crop": "silage", "name": "Learn from many signals",
+   "members": [
+    "boardExport/silage/A-S1",
+    "boardExport/silage/B-S0",
+    "kernel/silage/reversion_only",
+    "accuracy/state/silage/ridge_reversion",
+    "accuracy/state/silage/state_trend",
+    "danielModel/silage/mean_of_last_3",
+    "danielModel/silage/nodrift_nass",
+    "accuracy/national/silage/mean3",
+    "testModel/silage/US model: silage.mean5"
+   ]
+  },
+  {
+   "key": "s-signals",
+   "crop": "silage",
+   "name": "Learn from many signals",
    "idea": "Regressions, boosted trees and averages of models, fed with weather, prices, crop condition, dairy herds and planting changes.",
-   "strong": "A few came out slightly ahead of ours on past years.", "weak": "The edge is far smaller than the normal swing from year to year. Many inputs, and hard to say why a number moved.",
+   "strong": "A few came out slightly ahead of ours on past years.",
+   "weak": "The edge is far smaller than the normal swing from year to year. Many inputs, and hard to say why a number moved.",
    "verdict": "Not worth the extra parts. Under our rule the simpler model stays.",
-   "members": ["boardExport/silage/B-S1", "boardExport/silage/B-S2", "boardExport/silage/B-S4", "boardExport/silage/A-S4", "kernel/silage/nass_acres", "kernel/silage/stress", "kernel/silage/all_public", "accuracy/state/silage/lad_core", "accuracy/state/silage/ridge_core", "accuracy/state/silage/huber_context", "accuracy/state/silage/xgb_depth2", "accuracy/state/silage/xgb_depth3", "accuracy/state/silage/ridge_partial_pool", "accuracy/state/silage/ridge_context", "accuracy/state/silage/fixed_ensemble", "danielModel/silage/silage_blend_ridge_gbt", "danielModel/silage/silage_gbt_small", "danielModel/silage/silage_gbt_small_monotone", "danielModel/silage/silage_gbt_medium", "danielModel/silage/silage_gbt_medium_monotone", "testModel/silage/regression", "accuracy/national/silage/ridge_weather", "accuracy/national/silage/ridge_base", "accuracy/national/silage/signed_weather", "accuracy/national/silage/ensemble_physical", "accuracy/national/silage/ensemble_base_weather"]},
-  {"key": "s-residual", "crop": "silage", "name": "Planted minus grain",
+   "members": [
+    "boardExport/silage/B-S1",
+    "boardExport/silage/B-S2",
+    "boardExport/silage/B-S4",
+    "boardExport/silage/A-S4",
+    "kernel/silage/nass_acres",
+    "kernel/silage/stress",
+    "kernel/silage/all_public",
+    "accuracy/state/silage/lad_core",
+    "accuracy/state/silage/ridge_core",
+    "accuracy/state/silage/huber_context",
+    "accuracy/state/silage/xgb_depth2",
+    "accuracy/state/silage/xgb_depth3",
+    "accuracy/state/silage/ridge_partial_pool",
+    "accuracy/state/silage/ridge_context",
+    "accuracy/state/silage/fixed_ensemble",
+    "danielModel/silage/silage_blend_ridge_gbt",
+    "danielModel/silage/silage_gbt_small",
+    "danielModel/silage/silage_gbt_small_monotone",
+    "danielModel/silage/silage_gbt_medium",
+    "danielModel/silage/silage_gbt_medium_monotone",
+    "testModel/silage/regression",
+    "accuracy/national/silage/ridge_weather",
+    "accuracy/national/silage/ridge_base",
+    "accuracy/national/silage/signed_weather",
+    "accuracy/national/silage/ensemble_physical",
+    "accuracy/national/silage/ensemble_base_weather"
+   ]
+  },
+  {
+   "key": "s-residual",
+   "crop": "silage",
+   "name": "Planted minus grain",
    "idea": "Corn planted minus corn for grain leaves the corn not harvested for grain; a share of that is silage.",
-   "strong": "Uses the exact definition of the gap silage sits in.", "weak": "A small miss on two big numbers becomes a big miss on the small one. Failed and abandoned acres sit in the same gap.",
+   "strong": "Uses the exact definition of the gap silage sits in.",
+   "weak": "A small miss on two big numbers becomes a big miss on the small one. Failed and abandoned acres sit in the same gap.",
    "verdict": "Close at best, never better on average.",
-   "members": ["boardExport/silage/A-S3", "boardExport/silage/B-S5", "boardExport/silage/B-S5b", "testModel/silage/residual_share", "testModel/silage/planted_share", "accuracy/national/silage/non_grain_other3", "accuracy/national/silage/non_grain_other5", "accuracy/national/silage/ridge_non_grain"]},
-  {"key": "s-fsa", "crop": "silage", "name": "FSA silage reports",
+   "members": [
+    "boardExport/silage/A-S3",
+    "boardExport/silage/B-S5",
+    "boardExport/silage/B-S5b",
+    "testModel/silage/residual_share",
+    "testModel/silage/planted_share",
+    "accuracy/national/silage/non_grain_other3",
+    "accuracy/national/silage/non_grain_other5",
+    "accuracy/national/silage/ridge_non_grain"
+   ]
+  },
+  {
+   "key": "s-fsa",
+   "crop": "silage",
+   "name": "FSA silage reports",
    "idea": "Carry the change in acres farmers reported to FSA as silage into the forecast.",
-   "strong": "Works in the few states where most silage gets reported.", "weak": "Farmers declare silage for insurance, not at harvest, and in most big corn states almost none is reported.",
+   "strong": "Works in the few states where most silage gets reported.",
+   "weak": "Farmers declare silage for insurance, not at harvest, and in most big corn states almost none is reported.",
    "verdict": "On its own, worse than copying last year. Used only where most silage gets reported, it still trails our model.",
-   "members": ["boardExport/silage/A-S2", "boardExport/silage/A-S5", "boardExport/silage/A-S6"]},
-  {"key": "s-cows", "crop": "silage", "name": "Count the cows",
+   "members": [
+    "boardExport/silage/A-S2",
+    "boardExport/silage/A-S5",
+    "boardExport/silage/A-S6"
+   ]
+  },
+  {
+   "key": "s-cows",
+   "crop": "silage",
+   "name": "Count the cows",
    "idea": "More dairy cows need more silage, so forecast from herd size.",
-   "strong": "Explains where silage is grown.", "weak": "Herds change slowly, so they can't see the yearly switch between grain and silage.",
+   "strong": "Explains where silage is grown.",
+   "weak": "Herds change slowly, so they can't see the yearly switch between grain and silage.",
    "verdict": "Useful for the map, not for the yearly number.",
-   "members": ["boardExport/silage/B-S3", "accuracy/national/silage/dairy_half_yield", "accuracy/national/silage/dairy_divided_by_yield"]},
-  {"key": "s-copy", "crop": "silage", "yardstick": true, "name": "Copy last year",
+   "members": [
+    "boardExport/silage/B-S3",
+    "accuracy/national/silage/dairy_half_yield",
+    "accuracy/national/silage/dairy_divided_by_yield"
+   ]
+  },
+  {
+   "key": "s-copy",
+   "crop": "silage",
+   "yardstick": true,
+   "name": "Copy last year",
    "idea": "This year's acres equal last year's.",
-   "strong": "Needs no data at all.", "weak": "Carries every unusual year forward.",
+   "strong": "Needs no data at all.",
+   "weak": "Carries every unusual year forward.",
    "verdict": "The floor every model has to beat.",
-   "members": ["kernel/silage/same_as_last_year", "danielModel/silage/same_as_last_year", "accuracy/state/silage/same_as_last_year", "testModel/silage/persistence", "accuracy/national/silage/persistence"]}
- ]
+   "members": [
+    "kernel/silage/same_as_last_year",
+    "danielModel/silage/same_as_last_year",
+    "accuracy/state/silage/same_as_last_year",
+    "testModel/silage/persistence",
+    "accuracy/national/silage/persistence"
+   ]
+  }
+ ],
+ "error_formula": "State error = 100 × Σ_s |ŷ_s − y_s| / Σ_s y_s, where y = NASS final acres. Averaged over the years both models were tested."
 }

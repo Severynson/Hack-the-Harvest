@@ -601,8 +601,10 @@ async function howTab() {
     try { EXPL = await fetch("/api/explain").then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))); }
     catch (e) { box.replaceChildren(el("div", {className: "callout", textContent: "The model guide could not load: " + e.message})); return; } }
   try { SCARD ??= await fetch("/api/scorecard").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
+  try { DR ??= await fetch("/api/drought").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
   await loadFields().catch(() => null);
   if (S.tab != "how") return;
+  const fill = t => String(t).replace(/\{(gamma|alpha|threshold|cutoff)\}/g, (_, k) => { const v = k == "cutoff" ? FIELDS?.cutoff : DR?.[k]; return v == null ? "—" : String(v); });
   const ours = {grain: ag9Id(), silage: bs6Id()}, nModels = Object.keys(MODELS).length;
   const sum = c => (SCARD?.summary || []).find(r => r.crop == c) || {};
   const beat = c => { const r = (SCARD?.by_year || []).filter(x => x.crop == c && x.baseline_state_error_pct != null && x.year < (SCARD.holdout_year || 9999)); return [r.filter(x => x.state_error_pct < x.baseline_state_error_pct).length, r.length]; };
@@ -615,6 +617,10 @@ async function howTab() {
     el("div", {className: "how-chip", textContent: h.chip}), el("h3", {textContent: h.title}), el("p", {className: "how-q", textContent: h.answers}),
     el("h4", {textContent: "How it works"}),
     el("ol", {className: "how-steps"}, h.steps.map(([t, d]) => el("li", {}, el("b", {textContent: t}), el("span", {textContent: d})))),
+    h.math ? el("h4", {textContent: "The math"}) : null,
+    h.math ? el("div", {className: "how-math"}, el("p", {className: "how-src", textContent: h.source}),
+      el("dl", {}, h.math.flatMap(([eq, note]) => [el("dt", {textContent: fill(eq)}), el("dd", {textContent: fill(note)})])),
+      el("p", {className: "how-where", textContent: fill(h.where)})) : null,
     el("h4", {textContent: "Why this one"}), el("p", {className: "how-why", textContent: h.why}),
     el("div", {className: "how-sw"},
       el("div", {}, el("h4", {textContent: "Strong at"}), el("ul", {className: "how-good"}, h.strong.map(t => el("li", {textContent: t})))),
@@ -643,7 +649,7 @@ async function howTab() {
     el("h3", {className: "how-sec", textContent: "How we chose"}),
     el("ol", {className: "how-rules"}, EXPL.rules.map(([t, d]) => el("li", {}, el("b", {textContent: t}), el("span", {textContent: d})))),
     el("h3", {className: "how-sec", textContent: "Everything else we tried"}),
-    el("p", {className: "note", textContent: "Bars show the average miss by state: acres put in the wrong state, as a share of all acres. Shorter is better. Each pair uses only the years both models were tested, and the group member tested over the most years, so the comparison is fair."}),
+    el("p", {className: "note", textContent: (EXPL.error_formula ? EXPL.error_formula + " " : "") + "Bars show the average miss by state: acres put in the wrong state, as a share of all acres. Shorter is better. Each pair uses only the years both models were tested, and the group member tested over the most years, so the comparison is fair."}),
     el("div", {className: "how-crops"},
       el("section", {className: "card"}, el("h3", {}, "Grain ", el("span", {className: "muted", textContent: "· " + tried("grain")})), famRows("grain")),
       el("section", {className: "card"}, el("h3", {}, "Silage ", el("span", {className: "muted", textContent: "· " + tried("silage")})), famRows("silage"))),
