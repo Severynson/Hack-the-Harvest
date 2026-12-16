@@ -613,7 +613,7 @@ async function mapTab() {
   const s = GEO.states.find(s => s.code == M.sel); $("#selpath").setAttribute("d", s ? s.d : "");
   kpis(); controls(); legend(cls); panel(); drawLoc(); applyT(); locControls(); guideButton(); fieldButton(); teamFooter();
   if (!mapTab.guided) { mapTab.guided = true; let seen = false; try { seen = localStorage.getItem("board-guide") == "1"; } catch (e) { seen = true; }
-    if (!seen) setTimeout(() => startGuide(), 600);
+    if (!seen) setTimeout(() => { if (S.tab == "map") startGuide(); else mapTab.guided = false; }, 600);
     try { const saved = JSON.parse(localStorage.getItem("board-loc") || "null"); if (saved && !M.loc) setLocation(saved, {quiet: true}); } catch (e) { /* storage off */ } }
   if (!mapTab.ovStarted || rebuilt) { mapTab.ovStarted = true; drawOverlays(); } else overlayControls();
 }

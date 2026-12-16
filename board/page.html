@@ -626,7 +626,7 @@ function planned(c){const d=$("#drawer"),close=el("button",{className:"ghost x",
 function draw(){TABS.forEach(([id])=>{$("#"+id).hidden=S.tab!=id;$("#tab-"+id).setAttribute("aria-selected",S.tab==id)});
  $("#tab-compare").textContent=`Compare (${S.sel.size})`;
  $("#global").hidden=!["tiers","leader","compare"].includes(S.tab);seg($("#asof"),"asof",(CAT.asof||[{key:"nov",label:"Nov 15"}]).map(a=>[a.key,a.label]));
- if(S.tab!="map")bootDone();
+ if(S.tab!="map"){bootDone();if(typeof endGuide=="function")endGuide(false)}
  if(S.tab=="map")mapTab().then(bootDone,e=>{if(!bootFail("The map could not load: "+e.message))$("#problems").replaceChildren(el("div",{className:"callout",textContent:"Map could not load: "+e.message}))});
  if(S.tab=="about")aboutTab();if(S.tab=="graded")graded();if(S.tab=="tiers")tiers();if(S.tab=="leader")leader();if(S.tab=="compare")compare();if(S.tab=="forecast")forecast();if(S.tab=="field")field()}
 

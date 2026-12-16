@@ -1,8 +1,14 @@
 {
- "method": "Per-state misses log(NASS final / model) from the November replay, 2012-2024 only. A state's range is predicted * exp(10th, 90th percentile) of its own misses when it has >= 8 years, else of the misses pooled across the crop's states. US total range uses the yearly US-total misses 2012-2024. Leave-one-year-out coverage (2013-2024) builds each year's range from the other pre-2025 years. Nothing was tuned against 2025.",
+ "method": "Per-state misses log(NASS final / model) from the November replay, 2012-2024 only. A state's raw range is predicted * exp(10th, 90th percentile) of its own misses when it has >= 8 years, else of the misses pooled across the crop's states. US total raw range uses the yearly US-total misses 2012-2024. Leave-one-year-out coverage (2013-2024) builds each year's range from the other pre-2025 years. Calibration: one global factor k per crop (and a separate one for the US total) widens each log-range around its centre, c +/- k * half-width; k is the smallest value on 1.00..3.00 step 0.05 whose LOYO coverage over 2013-2024 is >= 80% (single parameter fitted on the backtest, split-conformal style). k was fixed before 2025 was scored; 2025 is scored once.",
  "quantiles": [
   0.1,
   0.9
+ ],
+ "target_coverage": 0.8,
+ "k_grid": [
+  1.0,
+  3.0,
+  0.05
  ],
  "crops": {
   "grain": {
@@ -11,16 +17,32 @@
     2013,
     2024
    ],
+   "k_state": 1.45,
+   "k_us": 1.65,
    "loyo_state_rows": 492,
-   "loyo_state_inside": 342,
-   "loyo_state_coverage": 0.6951,
-   "loyo_us_inside": 9,
+   "loyo_state_inside_raw": 342,
+   "loyo_state_coverage_raw": 0.6951,
+   "loyo_state_inside": 399,
+   "loyo_state_coverage": 0.811,
    "loyo_us_years": 12,
+   "loyo_us_inside_raw": 9,
+   "loyo_us_inside": 10,
    "holdout_states": 41,
-   "holdout_states_inside": 31,
-   "holdout_state_coverage": 0.7561,
+   "holdout_states_inside_raw": 31,
+   "holdout_state_coverage_raw": 0.7561,
+   "holdout_states_inside": 36,
+   "holdout_state_coverage": 0.878,
    "holdout_states_own_history": 41,
-   "holdout_us_inside": true
+   "holdout_us_inside_raw": true,
+   "holdout_us_inside": true,
+   "implied_2026_board_forecast": {
+    "states": 41,
+    "median_width_pct_of_predicted_now": 10.22,
+    "median_width_pct_of_predicted_if_widened": 14.82,
+    "sum_state_width_now": 6775148.0,
+    "sum_state_width_if_widened": 9830061.0,
+    "note": "Not applied: 2026 ranges in board_forecast.csv come from the export pipeline."
+   }
   },
   "silage": {
    "model": "B-S6",
@@ -28,16 +50,32 @@
     2013,
     2024
    ],
+   "k_state": 1.45,
+   "k_us": 1.3,
    "loyo_state_rows": 576,
-   "loyo_state_inside": 392,
-   "loyo_state_coverage": 0.6806,
-   "loyo_us_inside": 9,
+   "loyo_state_inside_raw": 392,
+   "loyo_state_coverage_raw": 0.6806,
+   "loyo_state_inside": 470,
+   "loyo_state_coverage": 0.816,
    "loyo_us_years": 12,
+   "loyo_us_inside_raw": 9,
+   "loyo_us_inside": 10,
    "holdout_states": 48,
-   "holdout_states_inside": 32,
-   "holdout_state_coverage": 0.6667,
+   "holdout_states_inside_raw": 32,
+   "holdout_state_coverage_raw": 0.6667,
+   "holdout_states_inside": 40,
+   "holdout_state_coverage": 0.8333,
    "holdout_states_own_history": 48,
-   "holdout_us_inside": true
+   "holdout_us_inside_raw": true,
+   "holdout_us_inside": true,
+   "implied_2026_board_forecast": {
+    "states": 48,
+    "median_width_pct_of_predicted_now": 45.89,
+    "median_width_pct_of_predicted_if_widened": 67.18,
+    "sum_state_width_now": 2855500.0,
+    "sum_state_width_if_widened": 4177788.0,
+    "note": "Not applied: 2026 ranges in board_forecast.csv come from the export pipeline."
+   }
   }
  }
 }

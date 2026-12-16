@@ -114,7 +114,9 @@ def build_scorecard() -> dict:
                               "lo80": _num(lo, 0), "hi80": _num(hi, 0), "inside80": inside})
         graded = [x["inside80"] for x in crop_rows if x["inside80"] is not None]
         inside_rate = _num(100 * sum(graded) / len(graded)) if graded else None
-        note = (f"80% ranges from each state's 2012-2024 misses; NASS fell inside in "
+        k = calib.get(crop, {}).get("k_state")
+        widened = (f", widened x{k:.2f} to cover 80% in 2013-2024" if k and k > 1 else "")
+        note = (f"80% ranges from each state's 2012-2024 misses{widened}; NASS 2025 fell inside in "
                 f"{sum(graded)} of {len(graded)} states" if graded else INTERVAL_NOTE)
         loyo = calib.get(crop, {}).get("loyo_state_coverage") if graded else None
         years = sorted(int(y) for y in err.index)
