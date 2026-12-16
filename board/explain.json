@@ -306,6 +306,7 @@
    "verdict": "Our silage model comes from this group. The drought-map version stays a scenario: it reacts to drought over irrigated corn that never lost yield.",
    "members": [
     "boardExport/silage/B-S6",
+    "kernel/silage/smoothed_chopping",
     "boardExport/silage/A-S7",
     "silageRecon/silage/B-S7",
     "silageDairy/silage/B-S8"

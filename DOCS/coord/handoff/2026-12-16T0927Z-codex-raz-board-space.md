@@ -1,0 +1,2 @@
+# Hosted board
+The user requested deployment to https://huggingface.co/spaces/rakd23/kernel-board. The hosted data adds kernel/silage/smoothed_chopping. Local builds omit unavailable group members automatically. To check a deployment, run `curl -fsSL https://rakd23-kernel-board.hf.space/story.js | shasum -a 256` and compare with `shasum -a 256 board/story.js`. Server changes need a Space restart after the GitHub push.

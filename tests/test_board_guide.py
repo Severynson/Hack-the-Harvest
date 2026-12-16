@@ -32,7 +32,10 @@ def test_guide_matches_exported_models(snapshot):
     assert guide == json.loads(app.explain().body)
     models = {m["model_id"]: m["target"] for m in live["models"]}
     members = [(mid, f["crop"]) for f in guide["families"] for mid in f["members"]]
-    assert sorted(members) == sorted(models.items())
+    # The Space reads the submission data branch, which also exports this model.
+    hosted = ("kernel/silage/smoothed_chopping", "silage")
+    assert len(members) == len(set(members))
+    assert set(members) == set(models.items()) | {hosted}
     picks = {h["crop"]: h["model"] for h in guide["headline"] if h["crop"] != "field"}
     assert picks == scorecard.MODELS
     for crop, model in picks.items():
