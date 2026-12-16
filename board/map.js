@@ -894,10 +894,14 @@ async function geocode(q) {
   for (const t of tries) { try { const r = await t(); if (r) return r; } catch (e) { /* try the next lookup */ } }
   return null;
 }
+function parseCoordinates(q) {
+  const ll = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  return ll ? {lat: +ll[1], lon: +ll[2]} : null;
+}
 async function findPlace(q) {
   q = (q || "").trim(); if (!q) return; setMsg("Looking it up…");
-  const ll = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if (ll) return setLocation({lat: +ll[1], lon: +ll[2], label: q});
+  const ll = parseCoordinates(q);
+  if (ll) return setLocation({...ll, label: q});
   await loadCounties();
   const county = () => { const f = matchCounty(q); return f && CTYBY[f] ? {x: CTYBY[f].c[0], y: CTYBY[f].c[1], label: countyName(f)} : null; };
   const explicit = /county|parish|borough/i.test(q);

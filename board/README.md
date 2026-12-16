@@ -35,6 +35,11 @@ Press **Refresh** on the page after a model finishes a run.
   **Silage or grain?** (button): USDA's 44 labeled Maryland field-years with their Sentinel-2 greenness
   and the caveman call (`board/fields_md.json`, built by `board/build_fields.py`), and a live lookup for
   any spot (`/api/field`, needs pystac-client, planetary-computer, rasterio and network; 20-60 s).
+  On the **From space** slide, choose **Any field in the US (live)**. For a reproducible example,
+  enter `39.02840, -76.88785`, click **Set pin**, choose **2021**, then **Check this field**.
+  The live sample covers a 45 m radius at the center of Maryland field 280. The saved example uses
+  its full outline. A county name opens the county center for navigation. Choose a cornfield on the
+  aerial image before running the classifier.
   **One-page brief**: button in a state's panel; opens a printable page.
   **Overlays**: Farms (dot density from the 2022 Census: gold = corn acres, white = milk cows; denser as you
   zoom in), Cities (more names as you zoom; click one to make it your area), Highways (interstate shields,

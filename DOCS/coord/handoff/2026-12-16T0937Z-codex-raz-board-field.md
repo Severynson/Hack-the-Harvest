@@ -1,0 +1,2 @@
+# From space slide
+The location box accepts a county for navigation or latitude, longitude for a direct field check. Run `PROJ_NETWORK=OFF .venv/bin/python -m pytest -q tests` and `PROJ_NETWORK=OFF .venv/bin/python board/app.py`. In Briefing mode choose From space, Any field in the US (live), 39.02840, -76.88785, Set pin, Season 2021, Check this field. The public archive is needed for a fresh lookup. The 45 m sample fell in 10 days. The saved full field 280 took 11 days. Both are silage. The Space automatically pulls board/ from raz/board-edits.

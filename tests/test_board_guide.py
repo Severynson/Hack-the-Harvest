@@ -127,3 +127,34 @@ console.log(JSON.stringify(sc.summary.map(s => ctx.baselinePair(sc, s.crop))));
         assert pair["b"] == pytest.approx(
             sum(r["baseline_state_error_pct"] for r in rows) / len(rows)
         )
+
+
+def test_live_field_location(snapshot):
+    """The briefing must accept both the demo field coordinates and county navigation."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is needed to exercise the field picker")
+    script = """
+const fs = require("node:fs"), vm = require("node:vm"), assert = require("node:assert/strict");
+const ctx = {addEventListener() {}};
+vm.runInNewContext(fs.readFileSync("map.js", "utf8"), ctx);
+vm.runInNewContext(fs.readFileSync("story.js", "utf8"), ctx);
+const data = JSON.parse(fs.readFileSync(0, "utf8"));
+ctx.data = data;
+vm.runInNewContext("FIELDS = data.fields; EXT = {county: {names: data.names}}", ctx);
+const f = ctx.demoField();
+assert.equal(f.field, 280);
+assert.equal(f.year, 2021);
+const point = ctx.parseCoordinates("39.02840, -76.88785");
+assert.equal(point.lat, f.lat);
+assert.equal(point.lon, f.lon);
+assert.equal(ctx.parseCoordinates("Tulare County, CA"), null);
+assert.equal(ctx.matchCounty("Tulare County, CA"), "06107");
+"""
+    data = {
+        "fields": snapshot["/api/fields_md"],
+        "names": snapshot["/api/extras"]["county"]["names"],
+    }
+    subprocess.run(
+        [node, "-e", script], cwd=BOARD, input=json.dumps(data), text=True, check=True
+    )

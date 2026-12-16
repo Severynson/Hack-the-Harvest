@@ -186,7 +186,10 @@ button.tiny{padding:3px 8px;font-size:12px}button.linkish{background:none;border
 #fieldcard{position:absolute;inset:12px;z-index:8;background:rgba(12,15,20,.97);border:1px solid var(--accent);border-radius:10px;padding:14px 16px;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 #fieldcard.tucked{inset:auto 12px 12px auto;width:300px;max-height:120px;overflow:hidden;opacity:.92}
 .fchead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.fchead b{font-size:15px}
-.fcbody{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;margin-top:8px}.fcbody.one{grid-template-columns:1fr}
+.fcbody{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;margin-top:8px}.fcbody.one{grid-template-columns:minmax(0,1fr)}
+.fieldloc input{flex:1;min-width:0}.fieldloc .note{flex-basis:100%}.fieldloc .note:empty{display:none}
+#fieldcard .seg{flex-wrap:wrap}#fieldcard .satrow button{white-space:normal}
+#fieldcard .fcbody.one .verdict{flex-wrap:wrap}
 .fclist{max-height:520px;overflow:auto;border-right:1px solid var(--line);padding-right:8px}
 .fcitem{display:grid;grid-template-columns:1fr auto 18px;gap:6px;align-items:center;width:100%;background:none;border:1px solid transparent;border-radius:6px;color:var(--text);font:inherit;font-size:12px;padding:4px 6px;cursor:pointer;text-align:left}
 .fcitem:hover{background:var(--panel)}.fcitem.on{border-color:var(--accent);background:var(--panel)}
@@ -239,7 +242,7 @@ body.briefing{--bw:min(680px,44vw)}body.briefing .stage{margin-left:var(--bw);wi
 @media(max-width:850px){
  body.briefing{--bw:100vw}body.briefing .stage{margin-left:0;height:32dvh}
  #briefcard,#briefbar{top:32dvh}#briefcard{padding:44px 14px 12px}#briefcard h2{font-size:22px}
- body.briefing #fieldcard{inset:4px;width:auto}
+ body.briefing #fieldcard{inset:4px;width:auto}#fieldcard .fcbody:not(.one){grid-template-columns:minmax(0,1fr)}#fieldcard .fclist{max-height:115px}
  .btiles{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}.btile{padding:6px 8px}.btile b{font-size:20px}
 }
 

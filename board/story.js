@@ -76,16 +76,17 @@ const UNALB = (() => { const r = Math.PI / 180, y0 = 29.5 * r, y1 = 45.5 * r, n 
     return [lam / r - 96, phi / r]; }; })();
 
 // ---------------------------------------------------------------- "silage or grain?" field checker
-const FC = {open: false, tab: "test", pick: null, sel: null, live: null, busy: false, year: new Date().getFullYear(), picking: false};
+const FC = {open: false, tab: "test", pick: null, query: "", sel: null, live: null, busy: false, year: new Date().getFullYear(), picking: false};
 async function loadFields() { if (!FIELDS) FIELDS = await fetch("/api/fields_md").then(r => r.json()); return FIELDS; }
 function fieldButton() {
   if ($("#fieldbtn")) return;
   const b = el("button", {id: "fieldbtn", className: "act", type: "button", title: "Pick a cornfield and see whether it was chopped for silage or harvested for grain", textContent: "\u{1F33D} Silage or grain?"});
   b.onclick = () => openFieldCard("test"); $(".tb-right")?.prepend(b);
 }
+function demoField() { return FIELDS?.fields.find(f => f.id == "barc_280" && f.year == 2021) || FIELDS?.fields[0]; }
 async function openFieldCard(tab, sel) {
   FC.open = true; if (tab) FC.tab = tab; await loadFields();
-  if (sel) FC.sel = sel; else if (!FC.sel) FC.sel = FIELDS.fields.find(f => f.id == "barc_280" && f.year == 2021) || FIELDS.fields[0];
+  if (sel) FC.sel = sel; else if (!FC.sel) FC.sel = demoField();
   renderFieldCard();
 }
 function closeFieldCard() { FC.open = false; FC.picking = false; $("#fieldcard")?.remove(); $("#usmap")?.classList.remove("picking"); }
@@ -108,21 +109,61 @@ function testFieldBody() {
   return el("div", {className: "fcbody"}, list, el("div", {className: "fcmain"}, verdictBox(f, f.truth), ndviChart(f), aerial(f.lon, f.lat, f.outline),
     el("p", {className: "note", textContent: `Field ${f.field}, ${f.acres} acres, USDA's Beltsville research farm in Maryland, ${f.year}. Each dot is one Sentinel-2 picture (faint = mostly cloudy); the line is the smoothed greenness. ${FIELDS.correct} of ${FIELDS.n} test field-years are called right with a rule learned only on Quebec farms.`})));
 }
+function setFieldPin(lon, lat, countyOnly = false) {
+  if (FC.busy) return;
+  FC.pick = {lon, lat, fips: countyAt(...ALB(lon, lat))?.id || null, countyOnly};
+  FC.live = null; FC.picking = false; FC.query = ""; FC.tab = "live";
+  $("#usmap").classList.remove("picking"); $("#fieldcard")?.classList.remove("tucked");
+  renderFieldCard();
+}
+function fieldLocationForm(check) {
+  const input = el("input", {type: "search", "aria-label": "County or coordinates", value: FC.query || "",
+    placeholder: "County, ST or latitude, longitude", required: true, disabled: FC.busy});
+  const submit = el("button", {type: "submit", className: "ghost", textContent: "Set pin", disabled: FC.busy});
+  const note = el("span", {role: "status", className: "note"});
+  const form = el("form", {className: "satrow fieldloc"}, input, submit, note);
+  input.oninput = () => {
+    FC.query = input.value; note.textContent = "";
+    check.disabled = !!FC.query.trim() || !FC.pick || FC.pick.countyOnly;
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const q = input.value.trim(), coords = parseCoordinates(q);
+    try {
+      await loadCounties();
+      if (!form.isConnected || input.value.trim() != q) return;
+      const county = !coords && CTYBY[matchCounty(q)];
+      if (!coords && !county) {
+        note.textContent = "Enter a county and state, like Tulare County, CA, or latitude, longitude.";
+        return;
+      }
+      const [lon, lat] = coords ? [coords.lon, coords.lat] : UNALB(...county.c);
+      if (!(lat > 24 && lat < 50 && lon > -125 && lon < -66)) {
+        note.textContent = "Use latitude, longitude in the lower 48 states.";
+        return;
+      }
+      setFieldPin(lon, lat, !!county);
+    } catch { note.textContent = "Couldn’t load the county map. Try again."; }
+  };
+  return form;
+}
 function liveFieldBody() {
   const p = FC.pick, years = []; for (let y = new Date().getFullYear(); y >= 2019; y--) years.push(y);
   const ys = el("select", {"aria-label": "Season"}, years.map(y => el("option", {value: y, textContent: y, selected: y == FC.year}))); ys.onchange = e => { FC.year = +e.target.value; FC.live = null; renderFieldCard(); };
   const pickBtn = el("button", {className: FC.picking ? "act" : "ghost", type: "button", textContent: FC.picking ? "Click the map…" : "\u{1F5FA}️ Pick a spot on the map"});
   pickBtn.onclick = () => { FC.picking = !FC.picking; $("#usmap").classList.toggle("picking", FC.picking); renderFieldCard(); if (FC.picking) $("#fieldcard").classList.add("tucked"); };
   const go = el("button", {className: "act", type: "button", textContent: FC.busy ? "Reading pictures…" : "Check this field", disabled: !p || FC.busy}); go.onclick = runLive;
-  const kids = [el("div", {className: "satrow"}, pickBtn, ctlField("Season", ys), go)];
-  if (!p) kids.push(el("p", {className: "note", textContent: "Zoom the map to a corn area (for example Wisconsin or Iowa), press “Pick a spot”, then click. A satellite photo of that spot opens here: click inside one field to move the pin, then check it. The server reads every Sentinel-2 picture of that spot for the season, which takes 20–60 seconds."}));
+  ys.disabled = pickBtn.disabled = FC.busy;
+  go.disabled = go.disabled || !!p?.countyOnly || !!FC.query?.trim();
+  const kids = [fieldLocationForm(go), el("div", {className: "satrow"}, pickBtn, ctlField("Season", ys), go)];
+  if (!p) kids.push(el("p", {className: "note", textContent: "Paste coordinates to check a field, or enter a county and click inside a cornfield on the photo. Choose the season, then press “Check this field”. Reading the satellite pictures can take 20–60 seconds."}));
   else {
-    kids.push(el("div", {className: "note", textContent: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${p.fips ? " · " + countyName(p.fips) : ""} · click inside a single field on the photo to move the pin`}));
+    kids.push(el("div", {className: "note", textContent: `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${p.fips ? " · " + countyName(p.fips) : ""} · ${p.countyOnly ? "County center. Click inside a cornfield on the photo to enable the check." : "Click the photo to move the pin."}`}));
     const main = el("div", {className: "fcmain"});
     if (FC.busy) main.append(el("div", {className: "fcbusy"}, el("div", {className: "spin"}), el("div", {textContent: `Reading every Sentinel-2 picture of this spot for ${FC.year}…`}), el("div", {className: "note", textContent: "About 60–100 pictures, a few seconds each, read in parallel."})));
     else if (FC.live?.error) main.append(el("p", {className: "callout", textContent: FC.live.error}));
     else if (FC.live) main.append(verdictBox(FC.live), ndviChart(FC.live), el("p", {className: "note", textContent: `${FC.live.pictures} Sentinel-2 pictures, ${FC.live.clear} clear enough to use. Check the photo: the pin must sit inside one cornfield. Other crops, roads or woods give a meaningless answer.`}));
-    main.append(aerial(p.lon, p.lat, null, (lon, lat) => { FC.pick = {...FC.pick, lon, lat}; FC.live = null; renderFieldCard(); }));
+    main.append(aerial(p.lon, p.lat, null, (lon, lat) => setFieldPin(lon, lat)));
     kids.push(main);
   }
   return el("div", {className: "fcbody one"}, el("div", {}, ...kids));
@@ -137,8 +178,8 @@ async function fieldMapClick(e) {        // capture-phase click on the US map wh
   if (!FC.picking || dragged) return; e.stopPropagation(); e.preventDefault();
   const [sx, sy] = svgPt($("#usmap"), e), x = (sx - M.tx) / M.k, y = (sy - M.ty) / M.k, [lon, lat] = UNALB(x, y);
   if (!(lat > 24 && lat < 50 && lon > -125 && lon < -66)) return;
-  await loadCounties(); const c = countyAt(x, y);
-  FC.pick = {lon, lat, fips: c?.id || null}; FC.live = null; FC.picking = false; FC.tab = "live"; $("#usmap").classList.remove("picking"); $("#fieldcard")?.classList.remove("tucked"); renderFieldCard();
+  await loadCounties();
+  if (FC.picking) setFieldPin(lon, lat);
 }
 function verdictBox(r, truth) {
   if (!r.call) return el("p", {className: "callout", textContent: r.why || "No answer."});
@@ -282,6 +323,7 @@ function briefingSteps() {
   const savedYear = M.year, savedErr = {...M.errModel};
   const grain = MODELS[gid]?.model, silage = MODELS[sid]?.model;
   const picks = `${grain} grain and ${silage} silage`;
+  const demo = demoField();
   const variants = [b7 != null && MODELS[s7].model, b8 != null && MODELS[s8].model].filter(Boolean);
   const theta = DR?.threshold?.toFixed(2) ?? "—", cutoff = FIELDS?.cutoff ?? "—";
   return [
@@ -349,7 +391,7 @@ function briefingSteps() {
         [`X = day₂₀% − day₈₀% · silage if X < ${cutoff} days`, "After the peak, time the fall from 80% to 20% of the field’s own range."],
         [`X < ${cutoff} + 3 and winter NDVI > 0.65`, "Also call silage under this condition in winter-vegetation counties. Otherwise call grain."]],
       src: "USDA labels come from one Maryland research farm. These field calls do not enter the acreage forecasts.",
-      notes: `This is the new signal. NASS uses greenness for yield, not for how corn is harvested. Chopping takes a field from green to bare in days; grain fades over weeks. One rule, under ${FIELDS?.cutoff ?? "—"} days means silage, learned in Quebec, called ${FIELDS ? FIELDS.correct + " of " + FIELDS.n : "—"} of USDA's Maryland fields right. It first checks USDA's Cropland Data Layer, so it only reads corn. These are proxy labels from one farm, and field calls don't feed the state numbers yet: that's the next step.`,
+      notes: `Chopping removes the whole plant quickly. Grain dries more slowly. The rule got ${FIELDS?.correct ?? "—"} of ${FIELDS?.n ?? "—"} labeled field-years right on this Maryland farm. ${demo ? `For a live check, open Any field in the US (live), enter ${demo.lat.toFixed(5)}, ${demo.lon.toFixed(5)}, click Set pin, choose ${demo.year} and click Check this field. The live check samples a small circle around the pin, so its timing can differ from the whole field.` : ""}`,
       go: async () => { closeFieldCard(); if (!OV.sats) { OV.sats = true; await drawOverlays(); } setLayer("satellite"); resetView(); await openFieldCard("test"); }, done: () => closeFieldCard()},
     {short: "Traps", ask: "The traps you warned us about", t: "Sentinel-2 field rule across regions", secs: 27,
       list: [["One harvest calendar", early && late ? `Half of silage chopped by ${doyDate(early[1].typical_half_doy)} in ${NAMES[early[0]] || early[0]}, ${doyDate(late[1].typical_half_doy)} in ${NAMES[late[0]] || late[0]}: each field is read from its own peak` : "Each field is read from its own peak"],
@@ -430,7 +472,7 @@ function renderNotes() {
   set("ask", `${BSTEP + 1} / ${BSTEPS.length} · ${st.ask || ""}`); set("ttl", st.t); set("say", st.notes || st.b || ""); set("next", nx ? `Next: ${nx.t}` : "Last step: take questions.");
 }
 function briefKey(e) {
-  if (e.target.tagName == "INPUT" && e.key != "Escape") return;
+  if (["INPUT", "SELECT"].includes(e.target.tagName) && e.key != "Escape") return;
   const go = j => { e.preventDefault(); e.stopPropagation(); briefTo(j); };
   if (e.key == "ArrowRight" || e.key == " " || e.key == "PageDown") { e.preventDefault(); e.stopPropagation(); BSTEP == BSTEPS.length - 1 ? endBriefing() : briefTo(BSTEP + 1); }
   else if (e.key == "ArrowLeft" || e.key == "PageUp") go(BSTEP - 1);
