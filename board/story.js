@@ -270,8 +270,8 @@ function briefingSteps() {
 }
 let SCARD = null;   // /api/scorecard: the one-time grade on the held-out year
 function scorecardStep() {
-  const y = SCARD.holdout_year, pc = v => v == null ? "—" : v.toFixed(1) + "%", row = c => (SCARD.summary || []).find(r => r.crop == c);
-  const line = (c, lab) => { const r = row(c); return r ? `${lab}: ${r.n_states ?? "—"} states graded, ${pc(r.state_error_pct)} off by state (same as last year: ${pc(r.baseline_state_error_pct)}), US ${pc(r.us_error_pct)} off.` : `${lab}: —.`; };
+  const y = SCARD.holdout_year, pc = v => v == null ? "—" : v.toFixed(1) + "%", row = c => (SCARD.summary || []).find(r => r.crop == c); const sg = v => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1) + "%";
+  const line = (c, lab) => { const r = row(c); return r ? `${lab}: ${r.n_states ?? "—"} states graded, ${pc(r.state_error_pct)} off by state (same as last year: ${pc(r.baseline_state_error_pct)}), US total ${sg(r.us_error_pct)}.` : `${lab}: —.`; };
   const saved = M.year;
   return {t: `Graded against NASS ${y ?? "—"}`, b: `We forecast both numbers USDA asked for, grain and silage acres, for the US and every state. ${y ?? "The last year"} was held out and scored once. ${line("silage", "Silage")} ${line("grain", "Grain")}`,
     go: () => { if (y != null && MAP.history.some(r => r.year == y && r.silage != null)) M.year = y; setLayer("history", "silage"); resetView(); }, done: () => { M.year = saved; }};

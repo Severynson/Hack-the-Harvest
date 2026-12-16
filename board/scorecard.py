@@ -127,7 +127,7 @@ def build_scorecard() -> dict:
             "baseline_state_error_pct": _num(base_err["state_error_pct"].get(HOLDOUT)),
             "baseline_us_error_pct": _num(base_err["us_error_pct"].get(HOLDOUT)),
             "us_predicted": _num(h["predicted"].sum(), 0), "us_actual": _num(h["actual"].sum(), 0),
-            "backtest_years": [years[0], years[-1]],
+            "backtest_years": [years[0], max(y for y in years if y < HOLDOUT)] if len(past) else None,
             "backtest_mean_state_error_pct": _num(past["state_error_pct"].mean()) if len(past) else None,
             "baseline_backtest_mean_state_error_pct": (_num(past_base["state_error_pct"].mean())
                                                        if len(past_base) else None),
