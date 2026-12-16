@@ -1,0 +1,22 @@
+{
+ "id": "B-S8",
+ "tier": "B",
+ "crop": "silage",
+ "headline": false,
+ "name": "B-S6 + dairy and FSA correction",
+ "how": "B-S6 times a small ridge correction from the change in January milk cows, milk cows per corn acre, FSA failed + prevented corn share and the FSA silage-acre change. Fixed design, strong shrinkage, no intercept, capped at 25%.",
+ "features": [
+  "B-S6 prediction",
+  "change in milk cows",
+  "milk cows per corn acre",
+  "FSA failed + prevented share",
+  "FSA silage acres change"
+ ],
+ "signals": [
+  "NASS history",
+  "NASS current year",
+  "weather",
+  "economy",
+  "FSA"
+ ]
+}

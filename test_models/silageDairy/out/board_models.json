@@ -1,0 +1,14 @@
+{
+ "B-S8": {
+  "signals": [
+   "NASS history",
+   "NASS current year",
+   "weather",
+   "economy",
+   "FSA"
+  ],
+  "description": "B-S6 times a ridge correction from the change in January milk cows, milk cows per corn acre, FSA failed + prevented corn share and the FSA silage-acre change (same-month vintages). Strong shrinkage, no intercept, +-25% cap.",
+  "method": "ridge on log(actual / B-S6), leave-one-year-out",
+  "tier": "B"
+ }
+}

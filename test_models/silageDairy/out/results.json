@@ -1,0 +1,80 @@
+{
+ "keep_rule": "B-S8 state error below B-S6 on LOYO 2013-2024 and 2012-2024",
+ "keep": false,
+ "loyo_2013_2024": {
+  "B-S6": {
+   "state_error_mean": 12.75,
+   "us_abs_error_mean": 2.65,
+   "us_error_mean": -1.23
+  },
+  "B-S8": {
+   "state_error_mean": 12.77,
+   "us_abs_error_mean": 2.65,
+   "us_error_mean": -1.18
+  }
+ },
+ "loyo_2012_2024": {
+  "B-S6": {
+   "state_error_mean": 13.23,
+   "us_abs_error_mean": 3.56,
+   "us_error_mean": -2.25
+  },
+  "B-S8": {
+   "state_error_mean": 13.27,
+   "us_abs_error_mean": 3.57,
+   "us_error_mean": -2.22
+  }
+ },
+ "score_2025": {
+  "B-S6": {
+   "state_error_mean": 13.14,
+   "us_abs_error_mean": 2.06,
+   "us_error_mean": 2.06
+  },
+  "B-S8": {
+   "state_error_mean": 13.4,
+   "us_abs_error_mean": 2.06,
+   "us_error_mean": 2.06
+  }
+ },
+ "coef_std_fit_2012_2024": {
+  "d_cows": 0.0044,
+  "cows_per_acre": -0.0082,
+  "fsa_loss": 0.004,
+  "fsa_silage": 0.0074
+ },
+ "coef_per_unit_fit_2012_2024": {
+  "d_cows": 0.1091,
+  "cows_per_acre": -0.0045,
+  "fsa_loss": 0.0729,
+  "fsa_silage": 0.0445
+ },
+ "coef_std_fit_2012_2025": {
+  "d_cows": 0.0049,
+  "cows_per_acre": -0.0039,
+  "fsa_loss": 0.0049,
+  "fsa_silage": 0.0098
+ },
+ "loyo_coef_sign_counts": {
+  "d_cows": {
+   "pos": 13,
+   "neg": 0
+  },
+  "cows_per_acre": {
+   "pos": 0,
+   "neg": 13
+  },
+  "fsa_loss": {
+   "pos": 13,
+   "neg": 0
+  },
+  "fsa_silage": {
+   "pos": 13,
+   "neg": 0
+  }
+ },
+ "us_2026": {
+  "B-S6_state_sum": 6259400,
+  "B-S8": 6257346
+ }
+}
