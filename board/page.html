@@ -537,7 +537,8 @@ async function graded(){
  // 2. every state
  seg($("#gr-crop"),"gcrop",[["grain","Grain"],["silage","Silage"]]);
  const cs=sum.find(r=>r.crop==S.gcrop);
- $("#gr-int").textContent=cs?[cs.inside80_rate!=null?`Inside 80% range: ${pct(cs.inside80_rate*(cs.inside80_rate<=1?100:1))} % of states`:"",cs.interval_note||""].filter(Boolean).join(" · "):"";
+ const r100=v=>v==null?null:v*(v<=1?100:1);
+ $("#gr-int").textContent=cs?[cs.interval_note||"",cs.inside80_backtest_rate!=null?`2013–2024, one year left out at a time: ${pct(r100(cs.inside80_backtest_rate))} % inside`:""].filter(Boolean).join(" · "):"";
  const scol=[["state","State"],["predicted","Our acres","n"],["actual","NASS final","n"],["error_pct","Error %","n"],["baseline_error_pct","Last-year error %","n"],["","80% range","n"],["inside80","Inside 80%"]];
  const draw2=()=>graded();
  sortHead($("#gr-states thead"),scol,"gsort","gdir",draw2);
@@ -551,7 +552,7 @@ async function graded(){
  if(!srows.length)$("#gr-states tbody").append(el("tr",{},el("td",{colSpan:7,className:"muted",textContent:"No states scored for this crop."})));
  // 3. silage share
  const sh=SC.share||[],mx=Math.max(1,...sh.flatMap(r=>[r.model_silage_share_pct,r.nass_silage_share_pct]).filter(v=>v!=null));
- $("#gr-share-note").textContent=`Silage acres as a share of all corn acres, ${Y}. Marked rows are the five states another team graded in a field study, so the two can be read side by side.`;
+ $("#gr-share-note").textContent=`Silage acres as a share of all corn acres, ${Y}. Marked rows are the five states another team also graded, so the two can be read side by side.`;
  const ns="http://www.w3.org/2000/svg",dot=(m,n)=>{const W=200,H=14,X=v=>4+v/mx*(W-8),s=document.createElementNS(ns,"svg");s.setAttribute("width",W);s.setAttribute("height",H);s.setAttribute("aria-hidden","true");
   const add=(t,a)=>{const k=document.createElementNS(ns,t);for(const q in a)k.setAttribute(q,a[q]);s.append(k)};add("line",{x1:4,x2:W-4,y1:7,y2:7,class:"grid"});
   if(m!=null&&n!=null)add("line",{x1:X(m),x2:X(n),y1:7,y2:7,stroke:"var(--muted)","stroke-width":2});

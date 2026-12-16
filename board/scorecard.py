@@ -23,6 +23,8 @@ from board.sources import errors_from_predictions
 OUT = ROOT / "test_models/boardExport/out"
 BACKTEST = OUT / "board_backtest.csv"
 CATALOG = ROOT / "board/catalog.json"
+INTERVALS = ROOT / "test_models/intervals2025/out/intervals_2025.csv"
+CALIBRATION = ROOT / "test_models/intervals2025/out/calibration.json"
 
 HOLDOUT = 2025
 MODELS = {"grain": "A-G9", "silage": "B-S6"}
@@ -48,6 +50,18 @@ def _asof_labels() -> dict:
         return {}
 
 
+def _intervals() -> tuple[pd.DataFrame | None, dict]:
+    """2025 80% ranges (target, state -> lo80, hi80) and LOYO calibration, or (None, {}) if absent."""
+    if not INTERVALS.exists():
+        return None, {}
+    iv = pd.read_csv(INTERVALS).set_index(["target", "state"])[["lo80", "hi80"]]
+    try:
+        calib = json.loads(CALIBRATION.read_text()).get("crops", {})
+    except (OSError, ValueError):
+        calib = {}
+    return iv, calib
+
+
 def _with_baseline(rows: pd.DataFrame, actuals: pd.DataFrame) -> pd.DataFrame:
     """Add baseline_predicted = the state's NASS final for year-1, same target."""
     last = actuals.assign(year=actuals["year"] + 1).rename(columns={"actual": "baseline_predicted"})
@@ -60,6 +74,7 @@ def build_scorecard() -> dict:
     actuals = (bt.dropna(subset=["actual"])
                  .groupby(["target", "year", "state"], as_index=False)["actual"].first())
     labels = _asof_labels()
+    iv, calib = _intervals()
 
     summary, states, by_year, leadtime = [], [], [], []
     holdout_rows = {}
@@ -86,6 +101,22 @@ def build_scorecard() -> dict:
         holdout_rows[crop] = h
         past = err[err.index < HOLDOUT]
         past_base = base_err[base_err.index < HOLDOUT]
+        crop_rows = []
+        for r in h.itertuples():
+            lo = hi = inside = None
+            if iv is not None and (crop, r.state) in iv.index:
+                lo, hi = iv.loc[(crop, r.state), "lo80"], iv.loc[(crop, r.state), "hi80"]
+                inside = bool(lo <= r.actual <= hi)
+            crop_rows.append({"state": r.state, "crop": crop, "predicted": _num(r.predicted, 0),
+                              "actual": _num(r.actual, 0), "error_pct": _num(100 * (r.predicted / r.actual - 1)),
+                              "baseline_predicted": _num(r.baseline_predicted, 0),
+                              "baseline_error_pct": _num(100 * (r.baseline_predicted / r.actual - 1)),
+                              "lo80": _num(lo, 0), "hi80": _num(hi, 0), "inside80": inside})
+        graded = [x["inside80"] for x in crop_rows if x["inside80"] is not None]
+        inside_rate = _num(100 * sum(graded) / len(graded)) if graded else None
+        note = (f"80% ranges from each state's 2012-2024 misses; NASS fell inside in "
+                f"{sum(graded)} of {len(graded)} states" if graded else INTERVAL_NOTE)
+        loyo = calib.get(crop, {}).get("loyo_state_coverage") if graded else None
         years = sorted(int(y) for y in err.index)
         summary.append({
             "crop": crop, "model": model, "n_states": int(err.loc[HOLDOUT, "n_states"]),
@@ -98,14 +129,10 @@ def build_scorecard() -> dict:
             "backtest_mean_state_error_pct": _num(past["state_error_pct"].mean()) if len(past) else None,
             "baseline_backtest_mean_state_error_pct": (_num(past_base["state_error_pct"].mean())
                                                        if len(past_base) else None),
-            "inside80_rate": None, "interval_note": INTERVAL_NOTE,
+            "inside80_rate": inside_rate, "interval_note": note,
+            "inside80_backtest_rate": _num(100 * loyo) if loyo is not None else None,
         })
-        for r in h.itertuples():
-            states.append({"state": r.state, "crop": crop, "predicted": _num(r.predicted, 0),
-                           "actual": _num(r.actual, 0), "error_pct": _num(100 * (r.predicted / r.actual - 1)),
-                           "baseline_predicted": _num(r.baseline_predicted, 0),
-                           "baseline_error_pct": _num(100 * (r.baseline_predicted / r.actual - 1)),
-                           "lo80": None, "hi80": None, "inside80": None})
+        states.extend(crop_rows)
 
         # Lead time: years every as-of date covers, so the dates compare on the same years.
         lead = errors_from_predictions(rows)
@@ -130,9 +157,10 @@ def build_scorecard() -> dict:
                           "model_silage_share_pct": pct(s.loc[st, "predicted"], g.loc[st, "predicted"]),
                           "nass_silage_share_pct": pct(s.loc[st, "actual"], g.loc[st, "actual"])})
 
+    paths = [BACKTEST, CATALOG] + ([INTERVALS, CALIBRATION] if iv is not None else [])
     return {"holdout_year": HOLDOUT, "models": dict(MODELS), "summary": summary, "states": states,
             "share": share, "by_year": by_year, "leadtime": leadtime,
-            "sources": [str(p.relative_to(ROOT)) for p in (BACKTEST, CATALOG)]}
+            "sources": [str(p.relative_to(ROOT)) for p in paths]}
 
 
 if __name__ == "__main__":

@@ -515,6 +515,24 @@
     "NASS current year",
     "weather"
    ]
+  },
+  {
+   "id": "B-S7",
+   "tier": "B",
+   "crop": "silage",
+   "headline": false,
+   "name": "Smoothed level, national reconciliation",
+   "how": "B-S6's state split scaled to one national total: the geometric mean of B-S6's own US total and last year's NASS US total (fixed 50/50, no fitting). Silage twin of A-G9.",
+   "features": [
+    "B-S6 state shares",
+    "B-S6 US total",
+    "last year's NASS US total"
+   ],
+   "signals": [
+    "NASS history",
+    "NASS current year",
+    "weather"
+   ]
   }
  ],
  "satellite": {

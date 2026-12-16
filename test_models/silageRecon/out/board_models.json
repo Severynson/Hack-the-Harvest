@@ -1,0 +1,12 @@
+{
+ "B-S7": {
+  "signals": [
+   "NASS history",
+   "NASS current year",
+   "weather"
+  ],
+  "description": "B-S6's state split scaled to one national total: geometric mean of B-S6's US total and last year's NASS US total. Silage twin of A-G9. Variant picked on 2012-2024 out of 3 fixed up front; 2026 bands are B-S6's scaled by the same factor.",
+  "method": "rule (no fitting)",
+  "tier": "B"
+ }
+}

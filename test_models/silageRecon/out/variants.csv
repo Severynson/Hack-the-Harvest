@@ -1,0 +1,5 @@
+,mean_state_error_pct,mean_abs_us_error_pct,years,rank_sum,chosen
+B-S6 (no reconciliation),13.23,3.56,13.0,,False
+a_last_year,14.19,5.76,13.0,6.0,False
+b_mean3,13.95,4.8,13.0,4.0,False
+c_geo_blend,13.44,4.44,13.0,2.0,True

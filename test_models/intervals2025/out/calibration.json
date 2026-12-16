@@ -1,0 +1,43 @@
+{
+ "method": "Per-state misses log(NASS final / model) from the November replay, 2012-2024 only. A state's range is predicted * exp(10th, 90th percentile) of its own misses when it has >= 8 years, else of the misses pooled across the crop's states. US total range uses the yearly US-total misses 2012-2024. Leave-one-year-out coverage (2013-2024) builds each year's range from the other pre-2025 years. Nothing was tuned against 2025.",
+ "quantiles": [
+  0.1,
+  0.9
+ ],
+ "crops": {
+  "grain": {
+   "model": "A-G9",
+   "loyo_years": [
+    2013,
+    2024
+   ],
+   "loyo_state_rows": 492,
+   "loyo_state_inside": 342,
+   "loyo_state_coverage": 0.6951,
+   "loyo_us_inside": 9,
+   "loyo_us_years": 12,
+   "holdout_states": 41,
+   "holdout_states_inside": 31,
+   "holdout_state_coverage": 0.7561,
+   "holdout_states_own_history": 41,
+   "holdout_us_inside": true
+  },
+  "silage": {
+   "model": "B-S6",
+   "loyo_years": [
+    2013,
+    2024
+   ],
+   "loyo_state_rows": 576,
+   "loyo_state_inside": 392,
+   "loyo_state_coverage": 0.6806,
+   "loyo_us_inside": 9,
+   "loyo_us_years": 12,
+   "holdout_states": 48,
+   "holdout_states_inside": 32,
+   "holdout_state_coverage": 0.6667,
+   "holdout_states_own_history": 48,
+   "holdout_us_inside": true
+  }
+ }
+}
