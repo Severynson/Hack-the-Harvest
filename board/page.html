@@ -207,9 +207,28 @@ button.tiny{padding:3px 8px;font-size:12px}button.linkish{background:none;border
 #briefbtn{white-space:nowrap}
 body.briefing header,body.briefing nav,body.briefing #kpis,body.briefing .toolbar,body.briefing #explain,body.briefing #problems,body.briefing #global,body.briefing #sp,body.briefing #teamfoot,body.briefing .hint,body.briefing .zoom{display:none!important}
 body.briefing main{max-width:none;padding:0}body.briefing .mapwrap{display:block}body.briefing .stage{height:100vh;border-radius:0;border:0}
-body.briefing #legend-map{bottom:auto;top:16px;left:16px}body.briefing #satcard{display:none}body.briefing #fieldcard{inset:16px 16px 16px auto;width:min(760px,58vw)}
-#briefcard{position:fixed;left:24px;bottom:24px;z-index:50;width:min(560px,calc(100vw - 48px));background:rgba(10,13,18,.95);border:1px solid var(--accent);border-radius:14px;padding:18px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#briefcard h2{font-size:26px;line-height:1.2;margin:4px 0 8px}#briefcard p{font-size:16px;line-height:1.55;margin:0 0 14px;color:#dfe3ea}.bstep{font:12px var(--mono);color:var(--accent)}
+body.briefing #legend-map{bottom:auto;top:16px;left:16px}body.briefing #satcard{display:none}body.briefing #fieldcard{inset:16px 16px 16px auto;width:min(760px,calc(100vw - var(--bw) - 32px))}
+body.briefing{--bw:min(680px,44vw)}body.briefing .stage{margin-left:var(--bw);width:auto}
+#briefcard{position:fixed;left:0;top:0;bottom:0;z-index:50;width:var(--bw);overflow:auto;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);padding:64px 36px 24px}
+#briefcard>.bstep{margin-top:auto}#briefcard>.grow{margin-top:auto;padding-top:16px}
+#briefcard h2{font-size:34px;line-height:1.15;margin:8px 0 14px}#briefcard p{font-size:18px;line-height:1.55;margin:0 0 12px;color:#dfe3ea}
+.bstep{display:flex;gap:12px;align-items:baseline;white-space:nowrap;font:12px var(--mono);color:var(--muted)}.bask{white-space:normal;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;font-family:var(--sans);font-weight:600}
+#briefcard blockquote{margin:0 0 12px;padding:2px 0 2px 12px;border-left:2px solid var(--accent);font-size:17px;color:var(--text);font-style:italic}
+.btiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.btile{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}
+.btile b{display:block;font:600 32px/1.15 var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.btile span{display:block;font-size:12px;color:var(--muted);margin-top:4px}.btile small{display:block;font:12px var(--mono);color:var(--muted);margin-top:2px}
+.blist{list-style:none;margin:0 0 12px;padding:0;counter-reset:b}.blist li{display:grid;grid-template-columns:24px 1fr;column-gap:8px;padding:7px 0;border-top:1px solid var(--line);counter-increment:b}
+.blist li::before{content:counter(b);grid-row:span 2;font:600 13px var(--mono);color:var(--accent);padding-top:2px}.blist b{font-size:15px;font-weight:600}.blist span{font-size:14px;color:#c9cfd8}
+.bcharts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 4px}.bchart{margin:0}.bchart figcaption{font-size:12px;color:var(--muted);margin-bottom:2px}.bchart svg{width:100%;height:auto;display:block}
+.bchart .gl{stroke:var(--line);stroke-width:1}.bchart .ax,.bchart .hold{font:10px var(--mono);fill:var(--muted)}.bchart path{fill:none;stroke-width:2}.bchart path.ours{stroke:var(--accent)}.bchart path.base{stroke:var(--muted);stroke-dasharray:4 3}
+.bchart circle.win{fill:var(--accent)}.bchart circle.loss{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
+.blegend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0 0 10px}.blegend i{display:inline-block;width:16px;height:0;border-top:2px solid var(--accent);margin-left:8px}.blegend i.base{border-top:2px dashed var(--muted)}
+.bsrc{font-size:12px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin:0 0 12px}
+#briefbar{position:fixed;top:14px;left:28px;width:calc(var(--bw) - 56px);z-index:51;display:flex;flex-wrap:wrap;gap:2px}
+#briefbar button{background:none;border:0;border-radius:6px;padding:5px 9px;font:12px var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap}#briefbar button.past{color:#c9cfd8}
+#briefbar button.on{background:var(--accent);color:#11151b;font-weight:600}#briefbar button:focus-visible{outline:2px solid var(--focus)}
+
 .bcred{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:13px;color:var(--muted)}
 #teamfoot{max-width:1400px;margin:8px auto 24px;padding:12px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}#teamfoot b{color:var(--text)}
 

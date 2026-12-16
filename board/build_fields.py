@@ -14,7 +14,7 @@ import geopandas as gpd
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from board.fieldrule import result  # noqa: E402
+from board.fieldrule import CUTOFF, result  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -37,7 +37,7 @@ def main(ndvi_path: str, gpkg_path: str, winter_path: str) -> None:
                        "outline": [[[round(x, 5), round(y, 5)] for x, y in p.exterior.coords] for p in polys], **out})
     right = sum(f["call"] == f["truth"] for f in fields)
     (HERE / "fields_md.json").write_text(json.dumps({"source": "USDA ARS Beltsville Agricultural Research Center (organizers' labels); Sentinel-2 L2A via Microsoft Planetary Computer",
-                                                    "correct": right, "n": len(fields), "fields": fields}, separators=(",", ":")))
+                                                    "correct": right, "n": len(fields), "cutoff": CUTOFF, "fields": fields}, separators=(",", ":")))
     w = pd.read_csv(winter_path, dtype={"region_id": str})
     (HERE / "winter_vegetation.json").write_text(json.dumps({r: bool(v) for r, v in zip(w["region_id"], w["winter_vegetation"])}, separators=(",", ":")))
     print(f"{right}/{len(fields)} correct; wrote fields_md.json and winter_vegetation.json")

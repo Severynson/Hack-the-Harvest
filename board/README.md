@@ -22,8 +22,12 @@ Press **Refresh** on the page after a model finishes a run.
   cows and silage in that county and within 25 / 50 / 100 miles, the biggest dairy counties nearby,
   the season's weather, the state's 2026 forecast and the next satellite pictures of that spot
   (town and ZIP lookups use OpenStreetMap's geocoder from the browser; county names work offline).
-  **Briefing mode** (header button): a 9-step full-screen story (8 if the scorecard cannot load) on the live map for a short meeting
-  (arrow keys or Next; Esc to leave). Team names come from `board/team.json`.
+  **Briefing mode** (header button): the five-minute USDA talk, 11 steps on the live map. Each step answers one of
+  USDA's asks (two numbers, earlier, how confident, why or why not, a new signal) with number tiles, a source line and
+  a map view. Every number is read from the board's data; a step shows "—" if its data is missing.
+  Keys: arrows, Space or Next; 1-9 and 0 jump to a step; Home and End; N opens a speaker-notes window with the
+  script, the next step and a clock against the 5:00 budget; Esc leaves. The spoken script is `DOCS/presentation_usda.md`.
+  Team names come from `board/team.json`.
   **What if a drought hits?** (layer): replay 2012/2020/2023 or pick a yield loss; the headline silage
   model's drought term (`board/drought.py`, same gamma as B-S6) adds the acres farmers would chop.
   **Feed stress watch** (layer): milk cows in counties with a dry May-Sep (rain vs the county's normal,
