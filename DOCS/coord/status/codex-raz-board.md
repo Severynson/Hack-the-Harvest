@@ -5,3 +5,4 @@
 - 2026-12-16T09:37Z T-codex-raz-board-1 follow-up on the live field slide. Confirmed field 280 at 39.02840, -76.88785 and season 2021 returns silage for the 45 m sample.
 - 2026-12-16T09:53Z T-codex-raz-board-1 completed presenter guide follow-up on raz/board-edits. Verified 11 scripts, 15 equations, PDF in both versions, and 59 tests.
 - 2026-12-16T09:56Z T-codex-raz-board-1 verified mobile and desktop visibility of the live location box after opening it from the map.
+- 2026-12-16T10:16Z T-codex-raz-board-1 completed the map transition and Beltsville comparison follow-up. All 60 tests and desktop and mobile walkthroughs passed.

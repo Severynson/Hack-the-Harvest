@@ -1,0 +1,4 @@
+# Briefing map transitions and Beltsville field examples
+Briefing mode now uses the scorecard, November state backtests and drought outputs for its maps. Gold outlines mark the state examples. It hides unrelated overlays and restores the original view after the talk. In From space, compare Field 280 with Field 24 on the same research farm. The dropdown covers all 44 tests on 34 fields. When the board is embedded, N opens the right page of the PDF because Chrome can isolate the popup. The standalone dashboard supports the synchronized presenter window.
+
+Run `PROJ_NETWORK=OFF .venv/bin/python board/export_static.py` and `PROJ_NETWORK=OFF .venv/bin/python -m pytest -q tests`. All 60 passed. Chrome checked 11 slides and 15 equations on the preview and snapshot. Checked 1440 and 390 px, reduced motion, previous map restoration, saved field comparison and live picker. The existing server reads the updated JS, HTML and PDF from raz/board-edits on its automatic pull.

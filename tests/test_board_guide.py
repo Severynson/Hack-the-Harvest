@@ -169,3 +169,61 @@ assert.equal(ctx.matchCounty("Tulare County, CA"), "06107");
     subprocess.run(
         [node, "-e", script], cwd=BOARD, input=json.dumps(data), text=True, check=True
     )
+
+
+def test_briefing_map_examples(snapshot):
+    """Recreate the briefing from the exports, including its geographic examples."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is needed to exercise the briefing maps")
+    script = """
+const fs = require("node:fs"), vm = require("node:vm"), assert = require("node:assert/strict");
+const data = JSON.parse(fs.readFileSync(0, "utf8")), D = data["/api/board"], BT = {};
+for (const row of D.backtest) (BT[row.model_id] ??= []).push(row);
+const ctx = {D, BT, data, addEventListener() {}, mean: a => a.reduce((n,v) => n+v,0)/a.length,
+  MODELS: Object.fromEntries(D.models.map(m => [m.model_id,m]))};
+for (const file of ["map.js","story.js"]) vm.runInNewContext(fs.readFileSync(file,"utf8"), ctx);
+vm.runInNewContext(`
+  MAP = data["/api/map"]; DR = data["/api/drought"]; EXT = data["/api/extras"];
+  FIELDS = data["/api/fields_md"]; SCARD = data["/api/scorecard"];
+  Object.assign(NAMES, {NC: "North Carolina", MA: "Massachusetts"});
+`, ctx);
+const steps = ctx.briefingSteps();
+assert.equal(steps.length,11);
+assert(steps.every(s => s.view.title && s.view.caption && s.cue && s.notes));
+assert(!/NaN|undefined/.test(JSON.stringify(steps.map(s => s.view))));
+assert.equal(steps.flatMap(s => s.math || []).length,15);
+const views = steps.map(s => s.view);
+assert.deepEqual(Array.from(views[3].focus), ["IA","WI"]);
+assert.equal(views[3].vals.IA,40.12);
+assert.equal(views[3].vals.WI,-11.07);
+assert.equal(views[5].vals.IA,0);
+assert.equal(views[5].vals.WI,1);
+assert.equal(Object.values(views[5].vals).filter(Boolean).length,40);
+assert.equal(Math.round(views[7].vals.IL),168630);
+assert.equal(views[8].vals.MD,34);
+assert.match(ctx.fieldSummary(),/34 cornfields.*44 tests/);
+assert.equal(ctx.demoField().features.drop_days,11);
+assert.equal(ctx.grainExample().features.drop_days,26);
+assert.equal(ctx.grainExample().truth,"grain");
+console.log(JSON.stringify([views[4].vals,views[6].vals]));
+"""
+    proc = subprocess.run(
+        [node, "-e", script],
+        cwd=BOARD,
+        input=json.dumps(snapshot),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    grain, change = json.loads(proc.stdout)
+    rows = pd.DataFrame(snapshot["/api/map"]["state_predictions"])
+    rows = rows[(rows["asof"] == "nov") & (rows.year < 2025) & (rows.actual > 0)]
+    rows["miss"] = 100 * (rows.predicted - rows.actual).abs() / rows.actual
+    errors = rows.pivot(index=["state", "year"], columns="model_id", values="miss")
+    g9 = errors["boardExport/grain/A-G9"]
+    paired = errors["silageDairy/silage/B-S8"] - errors["boardExport/silage/B-S6"]
+    shared_grain = g9[g9.index.get_level_values("year") >= 2013]
+    assert grain == pytest.approx(shared_grain.groupby("state").mean().dropna().to_dict())
+    assert change == pytest.approx(paired.groupby("state").mean().dropna().to_dict())

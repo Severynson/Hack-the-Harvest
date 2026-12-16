@@ -89,6 +89,12 @@ function modelLabel(id) { const m = MODELS[id]; if (!m) return id; const b = (CA
 
 // ---------------------------------------------------------------- layer values
 function layerValues() {
+  const v = M.briefView;
+  if (v?.vals) {
+    const stateFill = v.binary ? (_, code) => v.colors[v.vals[code]] || NODATA
+      : v.field ? (_, code) => code == "MD" ? SEQ[3] : NODATA : null;
+    return {vals: v.vals, fmt: v.fmt, title: v.title, ramp: v.ramp || SEQ, div: v.div, stateFill};
+  }
   const crop = M.crop, vals = {}; let fmt = kfmt, ramp = SEQ, div = false, title = "", note = "";
   if (M.layer == "forecast") {
     const id = M.fcModel[crop]; title = `2026 ${crop} acres · ${modelLabel(id)}`;
@@ -257,8 +263,8 @@ function buildMap() {
   GEO.states.forEach(s => {
     const code = s.code; const p = svgEl("path", {d: s.d, class: "st", "data-code": code, tabindex: 0}); p.setAttribute("aria-label", s.name);
     p.addEventListener("pointermove", e => hover(e, code)); p.addEventListener("pointerleave", () => { $("#tip").hidden = true; });
-    p.addEventListener("click", e => { if (dragged) return; select(code); });
-    p.addEventListener("keydown", e => { if (e.key == "Enter") select(code); });
+    p.addEventListener("click", e => { if (dragged || M.briefView) return; select(code); });
+    p.addEventListener("keydown", e => { if (e.key == "Enter" && !M.briefView) select(code); });
     states.append(p);
   });
   g.append(svgEl("path", {d: GEO.borders, class: "borders"}));
@@ -317,17 +323,23 @@ function zoomAt([x, y], f, animate) {
   const target = clampT({k, tx: x - (x - M.tx) * r, ty: y - (y - M.ty) * r});
   animate ? tween(target) : (Object.assign(M, target), applyT());
 }
-function zoomToRect([x0, y0, x1, y1], fill = 0.8, maxk = MAXK) {
+function zoomToRect([x0, y0, x1, y1], fill = 0.8, maxk = MAXK, ms) {
   const k = Math.min(maxk, Math.max(1, fill * Math.min(VB.w / Math.max(1, x1 - x0), VB.h / Math.max(1, y1 - y0))));
-  tween(clampT({k, tx: VB.x + VB.w / 2 - k * (x0 + x1) / 2, ty: VB.y + VB.h / 2 - k * (y0 + y1) / 2}));
+  tween(clampT({k, tx: VB.x + VB.w / 2 - k * (x0 + x1) / 2, ty: VB.y + VB.h / 2 - k * (y0 + y1) / 2}), ms);
 }
 const kToSlider = k => Math.round(100 * Math.log(k) / Math.log(MAXK)), sliderToK = v => Math.exp(v / 100 * Math.log(MAXK));
 function applyT() {
   $("#zoomg").setAttribute("transform", `translate(${M.tx},${M.ty}) scale(${M.k})`);
+  const view = M.briefView, focus = view?.focus || view?.outline || [];
+  const scale = view ? Math.min($("#usmap").clientWidth / VB.w, $("#usmap").clientHeight / VB.h) || 1 : 1;
   document.querySelectorAll("#labels text").forEach(t => {
     const s = GEO.states.find(s => s.code == t.dataset.code), w = (s.b[2] - s.b[0]) * M.k;
-    t.style.fontSize = (10 / M.k) + "px"; t.style.display = w > 26 && hasValue(t.dataset.code) && !(CUR?.county && M.k >= 5) ? "" : "none"; });
-  $("#selpath").setAttribute("stroke-width", 2.2 / M.k);
+    const marked = focus.includes(s.code);
+    const size = view ? (marked ? (scale < .55 ? 10 : 16) : (scale < .55 ? 8 : 11)) / scale : 10;
+    t.style.fontSize = (size / M.k) + "px";
+    t.classList.toggle("featured", marked);
+    t.style.display = (marked || w > size * 2.6) && hasValue(s.code) && !(CUR?.county && M.k >= 5) ? "" : "none"; });
+  $("#selpath").setAttribute("stroke-width", (view ? 2.5 / scale : 2.2) / M.k);
   const zs = $("#zslider"); if (zs && document.activeElement != zs) zs.value = kToSlider(M.k);
   document.querySelectorAll("#locg .scale").forEach(n => { for (const [a, k] of [["r", "r"], ["dy", "dy"]]) if (n.dataset[k]) n.setAttribute(a, n.dataset[k] / M.k);
     if (n.dataset.fontSize) { n.style.fontSize = n.dataset.fontSize / M.k + "px"; n.style.strokeWidth = 3 / M.k + "px"; }
@@ -375,6 +387,7 @@ function zoomToState(code) {
 function resetView() { tween({k: 1, tx: 0, ty: 0}); }
 
 function hover(e, code) {
+  if (M.briefView) return;
   const v = CUR?.vals[code], name = NAMES[code] || code, t = $("#tip");
   const fc = M.fcModel[M.crop] ? fcValue(M.fcModel[M.crop], code) : null;
   t.replaceChildren(...[el("b", {textContent: name}), el("div", {textContent: v == null ? (M.layer == "whatif" && whatIf()?.states[code] ? "No extra chopping: yield still within 10% of normal" : "No data for this layer") : M.layer == "whatif" ? `${CUR.fmt(v)} silage (+${kfmt(whatIf().states[code].extra)} acres)` : CUR.fmt(v)}),
@@ -611,6 +624,7 @@ async function mapTab() {
     const c = svgEl("circle", {cx: x, cy: y, class: "mk"}); c.addEventListener("pointermove", e => { const t = $("#tip"); t.replaceChildren(el("b", {textContent: pt.label}), el("div", {textContent: pt.detail})); t.hidden = false; t.style.left = e.clientX + 14 + "px"; t.style.top = e.clientY + 14 + "px"; });
     c.addEventListener("pointerleave", () => $("#tip").hidden = true); const t = svgEl("text", {x, y, class: "mkl", dy: 4}); t.textContent = pt.label; mk.append(c, t); });
   const s = GEO.states.find(s => s.code == M.sel); $("#selpath").setAttribute("d", s ? s.d : "");
+  if (M.briefView) { briefingLegend(cls); applyT(); return; }
   kpis(); controls(); legend(cls); panel(); drawLoc(); applyT(); locControls(); guideButton(); fieldButton(); teamFooter();
   if (!mapTab.guided) { mapTab.guided = true; let seen = false; try { seen = localStorage.getItem("board-guide") == "1"; } catch (e) { seen = true; }
     if (!seen) setTimeout(() => { if (S.tab == "map" && !FC.open && !document.body.classList.contains("briefing")) startGuide(); else mapTab.guided = false; }, 600);

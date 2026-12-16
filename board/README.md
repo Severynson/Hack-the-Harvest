@@ -26,10 +26,14 @@ Press **Refresh** on the page after a model finishes a run.
   USDA's asks (two numbers, earlier, how confident, why or why not, a new signal) with number tiles, a source line and
   a map view. Every number is read from the board's data; a step shows "—" if its data is missing.
   Use the arrows, Space or Next to advance. Keys 1–9 and 0 jump to a step. Home and End go to the first and
-  last slides. Press **N** for synchronized speaker notes with a timer, pointing cues, a short script and
-  plain-language explanations of each equation. Esc exits. The live script is in `board/story.js` and team
-  names come from `board/team.json`. The **Briefing guide (PDF)** link beside Briefing mode opens the
-  [four-page script](briefing-guide.pdf) and is also available in the offline snapshot.
+  last slides. Press **N** on the [standalone dashboard](https://rakd23-kernel-board.hf.space/) for a
+  synchronized timer, pointing cues, a short script and explanations of each equation. Inside the Hugging
+  Face page, **N** opens the corresponding page of the PDF. Esc exits. The live script is in `board/story.js`
+  and team names come from `board/team.json`. The **Briefing guide (PDF)** link beside Briefing mode opens
+  the [four-page script](briefing-guide.pdf) and is also available in the offline snapshot.
+  The map moves from the national forecast to state examples, including the offsetting 2025 silage misses
+  in Iowa and Wisconsin and the drought replay in Illinois. It hides saved pins and overlays while presenting
+  and restores the original view on exit. The map respects the browser's reduced motion preference.
   **What if a drought hits?** (layer): replay 2012/2020/2023 or pick a yield loss; the headline silage
   model's drought term (`board/drought.py`, same gamma as B-S6) adds the acres farmers would chop.
   **Feed stress watch** (layer): milk cows in counties with a dry May-Sep (rain vs the county's normal,
@@ -37,8 +41,10 @@ Press **Refresh** on the page after a model finishes a run.
   **Silage or grain?** (button): USDA's 44 labeled Maryland field-years with their Sentinel-2 greenness
   and the caveman call (`board/fields_md.json`, built by `board/build_fields.py`), and a live lookup for
   any spot (`/api/field`, needs pystac-client, planetary-computer, rasterio and network; 20-60 s).
-  The map button opens the live picker directly. On slide 9, **From space**, start with the saved USDA
-  field, then choose **Any field in the US (live)**. For a reproducible example,
+  The map button opens the live picker directly. On slide 9, **From space**, compare Field 280
+  (silage, 11 days) with Field 24 (grain, 26 days). Both are 2021 observations at USDA's Beltsville
+  research farm in Maryland. The 44 tests cover 34 distinct fields across three seasons.
+  Then choose **Any field in the US (live)**. For a reproducible example,
   enter `39.02840, -76.88785`, click **Set pin**, choose **2021**, then **Check this field**.
   The live sample covers a 45 m radius at the center of Maryland field 280. The saved example uses
   its full outline. A county name opens the county center for navigation. Choose a cornfield on the

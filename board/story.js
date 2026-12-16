@@ -90,29 +90,60 @@ function fieldButton() {
 }
 function demoField() { return FIELDS?.fields.find(f => f.id == "barc_280" && f.year == 2021) || FIELDS?.fields[0]; }
 async function openFieldCard(tab, sel) {
-  FC.open = true; if (tab) FC.tab = tab; await loadFields();
+  FC.open = true; if (tab) FC.tab = tab; if (!FIELDS) await loadFields();
+  if (!FC.open) return;
   if (sel) FC.sel = sel; else if (!FC.sel) FC.sel = demoField();
   renderFieldCard();
 }
-function closeFieldCard() { FC.open = false; FC.picking = false; $("#fieldcard")?.remove(); $("#usmap")?.classList.remove("picking"); }
+function closeFieldCard() { FC.open = false; FC.picking = false; $("#fieldcard")?.remove(); $(".stage")?.classList.remove("field-view"); $("#usmap")?.classList.remove("picking"); }
 function renderFieldCard() {
   let card = $("#fieldcard"); if (!card) { card = el("div", {id: "fieldcard", role: "dialog", "aria-label": "Silage or grain?"}); $(".stage").append(card); }
-  const x = el("button", {className: "ghost tiny", type: "button", textContent: "✕ Close"}); x.onclick = closeFieldCard;
+  const x = el("button", {className: "ghost tiny", type: "button", textContent: "✕ Close"});
+  x.onclick = () => {
+    closeFieldCard();
+    if (M.briefView?.picking) briefingView(BSTEPS[BSTEP].view);
+  };
   const tabs = el("span", {className: "seg"}, [["test", `USDA test fields (${FIELDS.correct}/${FIELDS.n} right)`], ["live", "Any field in the US (live)"]].map(([k, l]) => {
-    const b = el("button", {type: "button", textContent: l}); b.setAttribute("aria-pressed", FC.tab == k); b.onclick = () => { FC.tab = k; renderFieldCard(); }; return b; }));
-  const head = el("div", {className: "fchead"}, el("div", {}, el("b", {textContent: "\u{1F33D} Silage or grain? One field at a time, from space"}),
-    el("div", {className: "note", textContent: "Silage is chopped in one pass, so the field's greenness drops off a cliff. Grain corn dries slowly first. The rule times the drop."})), x);
+    const b = el("button", {type: "button", textContent: l}); b.setAttribute("aria-pressed", FC.tab == k); b.onclick = () => { FC.tab = k; FC.picking = false; $("#usmap").classList.remove("picking"); renderFieldCard(); }; return b; }));
+  const testing = FC.tab == "test";
+  $(".stage").classList.toggle("field-view", !FC.picking);
+  card.classList.toggle("tucked", FC.picking);
+  const head = el("div", {className: "fchead"}, el("div", {}, el("b", {textContent: testing ? "One USDA research farm · Beltsville, Maryland" : "Check a cornfield with Sentinel-2"}),
+    el("div", {className: "note", textContent: testing ? fieldSummary() : "The live check samples a 45 m radius. Choose a point inside a single cornfield."})), x);
   card.replaceChildren(head, el("div", {className: "satrow"}, tabs), FC.tab == "test" ? testFieldBody() : liveFieldBody());
 }
+function fieldSummary() {
+  const fields = FIELDS.fields, years = fields.map(q => q.year);
+  return `${new Set(fields.map(q => q.id)).size} cornfields, ${Math.min(...years)}–${Math.max(...years)}. Some fields appear in multiple years. Each of the ${fields.length} tests covers one field in one season.`;
+}
+function grainExample() {
+  return FIELDS?.fields.find(q => q.field == 24 && q.year == 2021 && q.truth == "grain");
+}
 function testFieldBody() {
-  const f = FC.sel, list = el("div", {className: "fclist"});
-  [2021, 2022, 2023].forEach(y => { list.append(el("div", {className: "lm-g", textContent: y}));
-    FIELDS.fields.filter(q => q.year == y).sort((a, b) => a.field - b.field).forEach(q => {
-      const ok = q.call == q.truth, b = el("button", {className: "fcitem" + (q === f ? " on" : ""), type: "button", title: `USDA: ${q.truth} · rule: ${q.call}`},
-        el("span", {textContent: "Field " + q.field}), el("span", {className: "tagt " + q.truth, textContent: q.truth}), el("span", {className: ok ? "pass" : "fail", textContent: ok ? "✓" : "✗"}));
-      b.onclick = () => { FC.sel = q; renderFieldCard(); }; list.append(b); }); });
-  return el("div", {className: "fcbody"}, list, el("div", {className: "fcmain"}, verdictBox(f, f.truth), ndviChart(f), aerial(f.lon, f.lat, f.outline),
-    el("p", {className: "note", textContent: `Field ${f.field}, ${f.acres} acres, USDA's Beltsville research farm in Maryland, ${f.year}. Each dot is one Sentinel-2 picture (faint = mostly cloudy); the line is the smoothed greenness. ${FIELDS.correct} of ${FIELDS.n} test field-years are called right with a rule learned only on Quebec farms.`})));
+  const f = FC.sel, fields = FIELDS.fields;
+  const choose = q => { FC.sel = q; renderFieldCard(); };
+  const choices = el("div", {className: "fcchoices"});
+  for (const q of [demoField(), grainExample()].filter(Boolean)) {
+    const b = el("button", {type: "button", className: "ghost", textContent: `Field ${q.field} · ${q.features.drop_days} days`});
+    b.setAttribute("aria-pressed", String(q === f));
+    b.onclick = () => choose(q); choices.append(b);
+  }
+  const picker = el("select", {"aria-label": "Choose a USDA field and season"});
+  for (const q of [...fields].sort((a,b) => a.year - b.year || a.field - b.field)) {
+    picker.append(el("option", {value: fields.indexOf(q), selected: q === f,
+      textContent: `${q.year} · Field ${q.field} · USDA ${q.truth}${q.truth == q.call ? "" : " (miss)"}`}));
+  }
+  picker.onchange = () => choose(fields[+picker.value]);
+  choices.append(ctlField(`All ${fields.length} tests`, picker));
+  const title = el("b", {textContent: `Field ${f.field} · ${f.year} · ${f.acres} acres`});
+  const read = el("div", {className: "fcread"}, el("b", {textContent: "Why time the drop? "}),
+    "Farmers chop silage while it’s green, so greenness falls quickly. Grain corn usually dries in the field first. Compare the two fields from 2021.");
+  const photo = el("div", {className: "fcphoto"}, aerial(f.lon, f.lat, f.outline),
+    el("div", {className: "note", textContent: `The gold outline marks Field ${f.field}. The photo shows its location. The chart uses Sentinel-2 observations from ${f.year}.`}));
+  const graph = el("div", {className: "fcgraph"}, ndviChart(f),
+    el("div", {className: "note", textContent: "Dots are satellite observations. Follow the white curve after its summer peak. The shaded band measures the time between the dashed lines."}));
+  return el("div", {className: "fctest"}, choices, title, verdictBox(f, f.truth),
+    el("div", {className: "fcevidence"}, photo, graph), read);
 }
 function setFieldPin(lon, lat, countyOnly = false) {
   if (FC.busy) return;
@@ -156,7 +187,13 @@ function liveFieldBody() {
   const p = FC.pick, years = []; for (let y = new Date().getFullYear(); y >= 2019; y--) years.push(y);
   const ys = el("select", {"aria-label": "Season"}, years.map(y => el("option", {value: y, textContent: y, selected: y == FC.year}))); ys.onchange = e => { FC.year = +e.target.value; FC.live = null; renderFieldCard(); };
   const pickBtn = el("button", {className: FC.picking ? "act" : "ghost", type: "button", textContent: FC.picking ? "Click the map…" : "\u{1F5FA}️ Pick a spot on the map"});
-  pickBtn.onclick = () => { FC.picking = !FC.picking; $("#usmap").classList.toggle("picking", FC.picking); renderFieldCard(); if (FC.picking) $("#fieldcard").classList.add("tucked"); };
+  pickBtn.onclick = () => {
+    FC.picking = !FC.picking;
+    $("#usmap").classList.toggle("picking", FC.picking);
+    if (M.briefView && FC.picking) briefingView({layer: "forecast", crop: "silage", field: true, picking: true,
+      title: "Pick a US cornfield", caption: "Choose a spot on the map, then refine it on the aerial photo."});
+    renderFieldCard();
+  };
   const go = el("button", {className: "act", type: "button", textContent: FC.busy ? "Reading pictures…" : "Check this field", disabled: !p || FC.busy}); go.onclick = runLive;
   ys.disabled = pickBtn.disabled = FC.busy;
   go.disabled = go.disabled || !!p?.countyOnly || !!FC.query?.trim();
@@ -287,7 +324,7 @@ function briefChart(code, fs, fg) {
 // ---------------------------------------------------------------- briefing mode: the five-minute USDA story, told on the live map
 // Every number on a card comes from the board's data (/api/board, /api/scorecard, /api/extras, /api/fields_md).
 // Each step: short (chapter label), ask (which USDA question it answers), t, b, tiles [{v, l, s}], list, chart, src,
-// notes (what to say, for the presenter window), secs (time budget), go/done (map moves).
+// notes (what to say, for the presenter window), secs (time budget), view (map and focus), go/done (field demo).
 const pc1 = v => v == null || !isFinite(v) ? "—" : v.toFixed(1) + "%";
 const sg1 = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
 function btMean(id, y0, y1) {
@@ -307,6 +344,19 @@ function yearsChart(rows, crop, hold) {   // state error by year: ours vs "same 
 <path class="base" d="${path("baseline_state_error_pct")}"/><path class="ours" d="${path("state_error_pct")}"/>${r.map(x => `<circle class="${x.state_error_pct < x.baseline_state_error_pct ? "win" : "loss"}" cx="${X(x.year)}" cy="${Y(x.state_error_pct)}" r="2.6"/>`).join("")}
 ${h ? `<text class="hold" x="${X(h.year)}" y="${T - 6}" text-anchor="end">${hold} held out</text>` : ""}</svg></figure>`;
 }
+// Compare the same November forecasts within each state. The slide totals use the national scorecard.
+function briefingErrors(id, years, baseline = null) {
+  const rows = MAP.state_predictions.filter(r => years.includes(r.year) && r.asof == "nov" && r.actual > 0 && r.predicted != null);
+  const error = r => 100 * Math.abs(r.predicted - r.actual) / r.actual;
+  const key = r => r.state + r.year;
+  const ref = new Map(rows.filter(r => r.model_id == baseline).map(r => [key(r), error(r)]));
+  const state = {};
+  for (const r of rows) {
+    if (r.model_id != id || (baseline && !ref.has(key(r)))) continue;
+    (state[r.state] ??= []).push(error(r) - (baseline ? ref.get(key(r)) : 0));
+  }
+  return Object.fromEntries(Object.entries(state).map(([code, errors]) => [code, mean(errors)]));
+}
 function briefingSteps() {
   const sid = bs6Id(), gid = ag9Id(), us = id => usTotal(id, MODELS[id]?.target) || {}, nSt = id => D.forecast.filter(r => r.model_id == id && r.state != "US" && r.predicted != null).length;
   const S2 = SCARD?.summary || [], G = S2.find(r => r.crop == "grain") || {}, Sl = S2.find(r => r.crop == "silage") || {}, hold = SCARD?.holdout_year;
@@ -325,12 +375,21 @@ function briefingSteps() {
   Object.assign(M.wi, {mode: DR?.by_year[2012] ? 2012 : "custom", where: "ALL", pct: 30}); const w12 = whatIf(); Object.assign(M.wi, saved);
   const rng = u => u.lo != null ? `80% range ${kfmt(u.lo)}–${kfmt(u.hi)}` : "";
   const nc = EXT.county.silage_2026 ? Object.keys(EXT.county.silage_2026).length : null, team = TEAM?.team || "Team Kernel";
-  const savedYear = M.year, savedErr = {...M.errModel};
+  const tested = (SCARD?.states || []).filter(r => r.crop == "silage");
+  const ia = tested.find(r => r.state == "IA"), wi = tested.find(r => r.state == "WI");
+  const acres = n => n == null ? "—" : Math.round(n).toLocaleString("en-US");
+  const miss = r => r ? acres(Math.abs(r.predicted - r.actual)) + (r.predicted > r.actual ? " high" : r.predicted < r.actual ? " low" : " off") : "—";
+  const delta = y8 ? briefingErrors(s8, Array.from({length: y8[1]-y8[0]+1}, (_,i) => y8[0]+i), sid) : {};
+  const replay = Object.fromEntries(Object.entries(w12?.states || {}).map(([st,r]) => [st, r.extra]));
+  const grade = Object.fromEntries(tested.filter(r => r.error_pct != null).map(r => [r.state, r.error_pct]));
+  const coverage = Object.fromEntries(tested.filter(r => r.inside80 != null).map(r => [r.state, +r.inside80]));
+  const grainErrors = briefingErrors(gid, grainPair.years);
   const grain = MODELS[gid]?.model, silage = MODELS[sid]?.model;
   const spokenAcres = v => v == null ? "—" : (v / 1e6).toFixed(2) + " million";
   const direction = v => v == null ? "—" : pc1(Math.abs(v)) + (v > 0 ? " high" : v < 0 ? " low" : "");
   const picks = `${grain} grain and ${silage} silage`;
-  const demo = demoField();
+  const demo = demoField(), slow = grainExample();
+  const nFields = FIELDS ? new Set(FIELDS.fields.map(q => q.id)).size : null;
   const variants = [b7 != null && MODELS[s7].model, b8 != null && MODELS[s8].model].filter(Boolean);
   const example = DR?.states?.OK;
   const chopExample = example?.shortfall > DR?.threshold && example.grain_last > 0
@@ -339,16 +398,18 @@ function briefingSteps() {
   return [
     {short: "Kernel", ask: `${team} · ${TEAM?.event || "Hack the Harvest 2026"}`, t: `${picks}, two months before January`, credits: true, secs: 20,
       b: "Acres of corn harvested for grain and chopped for silage, for the United States and every state, forecast as of November 15 and graded against NASS.",
-      cue: "Start on the US map. Pause after the question.",
+      cue: "Start with the US silage map. Pause after the question.",
       notes: `How much corn will farmers harvest for grain, and how much will they chop for silage to feed livestock? We’re ${team}. We estimate both on November 15, about two months before USDA publishes its January totals.`,
-      go: () => { setLayer("forecast", "silage"); resetView(); }},
+      view: {layer: "forecast", crop: "silage", title: `${silage} · 2026 silage acres`,
+        caption: "Across the US, lighter states have more corn grown for silage."}},
     {short: "Your ask", ask: "What USDA asked for, at the November 14 Q&A", t: "Five things you asked for", secs: 25,
       quote: "“I just need effectively two numbers, for the United States and for each state.”",
       list: [["Two numbers, US and each state", "Grain and silage acres, " + Math.max(nSt(gid), nSt(sid)) + " states"], ["Earlier than January", "Forecast as of Nov 15, replayed from Sep 15"],
         ["How confident are you", "80% ranges, checked against NASS"], ["Explain why you can or can't", "Grain yes; silage, the reasons and the fix"], ["One more consistent signal", "The harvest itself, seen from space"]],
-      cue: "Point to the quote, then the first two requests.",
-      notes: `USDA needs two acreage estimates for the country and for each state. To judge those numbers, we also need to show how early we can forecast, how far off we might be, and what a satellite can tell us about the harvest.`,
-      go: () => { setLayer("history", "silage"); resetView(); }},
+      cue: "Read the quote. Point to Iowa on the map.",
+      notes: `Take Iowa. USDA needs separate numbers for grain and silage here, in every other state, and for the nation. How early can we deliver them? How far off might we be? And can we see the harvest from space?`,
+      view: {layer: "history", crop: "grain", year: hold, focus: ["IA"], title: `USDA · ${hold} grain acres`,
+        caption: `Iowa in ${hold} · ${kfmt(hist("IA", hold)?.grain)} grain acres and ${kfmt(hist("IA", hold)?.silage)} silage acres.`}},
     {short: "2026", ask: "Ask 1 · two numbers, US and each state", t: `2026 forecast · ${picks}`, secs: 28,
       tiles: [{v: kfmt(us(gid).v), l: "Grain acres, US", s: rng(us(gid))}, {v: kfmt(us(sid).v), l: "Silage acres, US", s: rng(us(sid))}, {v: String(nSt(sid) || "—"), l: "States, each with a range", s: nc ? `plus ${nc.toLocaleString("en-US")} counties for silage` : ""}],
       math: [
@@ -363,7 +424,8 @@ function briefingSteps() {
       src: "Both forecasts exclude NASS’s current acreage forecast. Ranges use past errors. The 2025 widening factors are separate.",
       cue: "Read the two US totals, then point to the formulas below.",
       notes: `For 2026, we forecast ${spokenAcres(us(gid).v)} acres of grain and ${spokenAcres(us(sid).v)} acres of silage. ${grain} adjusts farmers’ reports using the gap we usually see at harvest. ${silage} starts with a state’s recent silage acreage and adds extra chopping when yields fall sharply. How close were we last year?`,
-      go: () => { setLayer("forecast", "silage"); resetView(); }},
+      view: {layer: "forecast", crop: "grain", title: `${grain} · 2026 grain acres`,
+        caption: `Iowa accounts for ${kfmt(fcValue(gid,"IA")?.predicted)} forecast grain acres.`, outline: ["IA"]}},
     {short: `Graded ${hold ?? ""}`, ask: "How it is judged · state and US error against the NASS final", t: `${picks} vs. NASS ${hold ?? "—"}`, secs: 30,
       tiles: [{v: sg1(G.us_error_pct), l: "Grain, US total", s: `same as last year ${sg1(G.baseline_us_error_pct)}`}, {v: pc1(G.state_error_pct), l: `Grain, by state (${G.n_states ?? "—"})`, s: `same as last year ${pc1(G.baseline_state_error_pct)}`},
         {v: sg1(Sl.us_error_pct), l: "Silage, US total", s: `same as last year ${sg1(Sl.baseline_us_error_pct)}`}, {v: pc1(Sl.state_error_pct), l: `Silage, by state (${Sl.n_states ?? "—"})`, s: `same as last year ${pc1(Sl.baseline_state_error_pct)}`}],
@@ -372,24 +434,28 @@ function briefingSteps() {
           `Read ŷ as “our forecast,” y as “the final count,” and Σ as “add across states.” The bars mean absolute value. Add the size of every state’s miss, divide by total final acres and multiply by 100. Every missed acre counts.`],
              ["US error = 100 × Σ(ŷ − y) / Σy", "ŷ is predicted acreage and y is the NASS final. Positive means the US forecast was high.",
           `Remove the absolute-value bars. High and low misses now offset one another. A positive answer means we overestimated US acreage. A negative answer means we underestimated it.`]],
-      cue: "Read the US results first. Then compare the state errors.",
-      notes: `We kept ${hold} out of training. Our US grain forecast was ${direction(G.us_error_pct)} and silage was ${direction(Sl.us_error_pct)}. Copying last year came closer on the US silage total. But a high estimate in one state can cancel a low one in another. Counting each state’s miss, we improved silage error from ${pc1(Sl.baseline_state_error_pct)} to ${pc1(Sl.state_error_pct)}.`,
-      go: () => { if (hold != null && MAP.history.some(r => r.year == hold && r.silage != null)) M.year = hold; setLayer("history", "silage"); resetView(); }, done: () => { M.year = savedYear; }},
+      cue: "Compare the outlined states. Red means high and blue means low.",
+      notes: `We kept ${hold} out of training. Our US grain forecast was ${direction(G.us_error_pct)} and silage was ${direction(Sl.us_error_pct)}. Copying last year came closer on the US silage total. Look at silage. Iowa was ${miss(ia)} and Wisconsin ${miss(wi)}. Those misses nearly cancel nationally. Counting each state’s miss, we cut state error from ${pc1(Sl.baseline_state_error_pct)} to ${pc1(Sl.state_error_pct)}.`,
+      view: {title: `${silage} · ${hold} silage forecast error`, vals: grade, div: true, fmt: sg1, focus: ["IA","WI"],
+        ends: ["low", "near target", "high"], caption: `Silage acres · Iowa ${miss(ia)} · Wisconsin ${miss(wi)}`}},
     {short: "Every year", ask: "Generalizes to other years", t: `${picks} vs. copying last year`, secs: 25,
       tiles: [{v: `${gw} of ${gn}`, l: "Years grain beat last year", s: `${grainPair.period} · ${pc1(grainPair.a)} vs ${pc1(grainPair.b)}`}, {v: `${sw} of ${sn}`, l: "Years silage beat last year", s: `${silagePair.period} · ${pc1(silagePair.a)} vs ${pc1(silagePair.b)}`}],
       chart: yearsChart(BY, "grain", hold) + yearsChart(BY, "silage", hold), legend: true,
       src: `November 15 forecasts. Means and wins use only years with both scores, excluding the ${hold} holdout.`,
       cue: "Trace the gold and gray lines. Lower means less error.",
       notes: `Gold is Kernel. Gray repeats last year’s acreage. Across ${grainPair.period}, grain beat that baseline in ${gw} of ${gn} years. Silage beat it in ${sw} of ${sn}. The harder question is how wide a range we need around each forecast.`,
-      go: () => { M.errModel.grain = gid; setLayer("error", "grain"); resetView(); }, done: () => Object.assign(M.errModel, savedErr)},
+      view: {title: `${grain} · average absolute grain error, ${grainPair.period}`, vals: grainErrors, fmt: pc1, ramp: SEQ2,
+        ends: ["closer", "", "larger miss"], caption: "Each state shows its average percentage miss. The lines compare acreage-weighted error by year."}},
     {short: "Ranges", ask: "Ask 3 · how confident are you", t: `80% ranges for ${picks}`, secs: 20,
       tiles: [{v: `${gi} of ${gin}`, l: `Grain states inside, ${hold}`, s: G.inside80_backtest_rate != null ? `${pc1(G.inside80_backtest_rate)} in the backtest` : ""}, {v: `${si} of ${sin}`, l: `Silage states inside, ${hold}`, s: Sl.inside80_backtest_rate != null ? `${pc1(Sl.inside80_backtest_rate)} in the backtest` : ""}],
       b: `One widening factor per crop${k ? ` (×${k})` : ""} was fitted on the years before ${hold}, leaving one year out at a time. Then ${hold} was scored once.`,
       math: [["Range = forecast × exp(c ± k × h)", "c and h are the midpoint and half-width between the 10th and 90th percentiles of log(actual / forecast). k widens the range.",
           `Take the 10th and 90th percentiles of past log ratios of actual to forecast acres. Their midpoint is c and half their distance is h. Widen h by k. The minus sign gives the low end and the plus sign gives the high end. Exponentiating converts both to multipliers for the forecast.`]],
-      cue: "Point to the two counts of states inside the ranges.",
-      notes: `We used past misses to set ranges that aim to cover four out of five outcomes. Then we checked them against ${hold}. The final values fell inside for ${gi} of ${gin} grain states and ${si} of ${sin} silage states. These are the ranges we tested for ${hold}.`,
-      go: () => { setLayer("forecast", "grain"); resetView(); }},
+      cue: "Return to Iowa and Wisconsin. Compare the two colors.",
+      notes: `We used past misses to set ranges that aim to cover four out of five outcomes. Then we checked them against ${hold}. The final values fell inside for ${gi} of ${gin} grain states and ${si} of ${sin} silage states. Wisconsin’s silage total landed inside. Iowa’s fell below its range.`,
+      view: {title: `${silage} · did the ${hold} silage total fall inside the 80% range?`, vals: coverage,
+        binary: ["Outside", "Inside"], colors: ["#c7603a", "#177b79"], fmt: v => v ? "Inside" : "Outside", outline: ["IA","WI"],
+        caption: `Iowa · ${kfmt(ia?.actual)} acres against ${kfmt(ia?.lo80)}–${kfmt(ia?.hi80)}. Wisconsin · ${kfmt(wi?.actual)} against ${kfmt(wi?.lo80)}–${kfmt(wi?.hi80)}.`}},
     {short: "Why / why not", ask: "Ask 4 · explain why you can or can't", t: `${grain} and ${silage} · testing ${variants.join(" and ")}`, secs: 32,
       list: [["Forecast later: Sep 15 → Nov 15", `grain ${pc1(lt("grain", "sep"))} → ${pc1(lt("grain", "nov"))}; silage ${pc1(lt("silage", "sep"))} → ${pc1(lt("silage", "nov"))}`],
         ...(b8 != null ? [["Add dairy herds and FSA failed acres (B-S8)", `${pc1(b6b)} → ${pc1(b8)}`]] : []), ...(b7 != null ? [["Pin states to a national total (B-S7)", `${pc1(b6a)} → ${pc1(b7)}`]] : [])],
@@ -399,9 +465,11 @@ function briefingSteps() {
         ...(b7 != null ? [[`B-S7 = ${silage} × √(last US / forecast US)`, "Scale each state by the same factor using last year’s final and this year’s forecast.",
           `Multiply every state by the same square-root factor. This puts the new US total at the geometric mean of last year’s actual total and this year’s ${silage} total. State shares stay the same.`]] : [])],
       src: `Silage error by state, mean over the backtest years${y8 ? ` (B-S8 compared over ${y8[0]}–${y8[1]})` : ""}.`,
-      cue: "Read the three comparisons from top to bottom.",
-      notes: `Waiting from September to November helped grain more than silage. We also tried adding dairy and farm reports in B-S8 and adjusting the national total in B-S7. Both raised state error slightly, so we kept ${silage}. One reason silage is hard is that drought can change a farmer’s harvest decision.`,
-      go: () => { M.errModel.silage = sid; setLayer("error", "silage"); resetView(); }, done: () => Object.assign(M.errModel, savedErr)},
+      cue: "Point to blue states where B-S8 helped. Then compare the totals.",
+      notes: `Waiting from September to November helped grain more than silage. We also tried adding dairy and farm reports in B-S8 and adjusting the national total in B-S7. B-S8 helped in some states. Overall, both raised state error slightly, so we kept ${silage}. One reason silage is hard is that drought can change a farmer’s harvest decision.`,
+      view: {title: `B-S8 vs. ${silage} · change in mean absolute error`, vals: delta, div: true,
+        fmt: v => sg1(v).replace("%"," pp"), ends: ["B-S8 closer", "similar", "B-S6 closer"],
+        caption: `Adding dairy and farm reports · blue means a smaller miss, red a larger one. ${y8 ? y8.join("–") : ""}, percentage points.`}},
     {short: "Weather", ask: "Trap: the satellite signal alone, without weather and prices", t: `${silage} silage · what drought changes`, secs: 24,
       tiles: [{v: w12 ? kfmt(w12.moved) : "—", l: "More silage acres if 2012 repeats", s: w12 ? `US silage ${kfmt(w12.us0)} → ${kfmt(w12.us1)}` : ""}, {v: (cowsUS / 1e6).toFixed(1) + "M", l: `Milk cows, ${EXT.county.census_years.at(-1)} Census`, s: "silage is grown near them"}],
       math: [
@@ -411,9 +479,10 @@ function briefingSteps() {
           `Theta is the fixed ${DR ? Math.round(DR.threshold*100) : "—"}% threshold. Keep only the shortfall above it. Multiply that excess by gamma (${DR?.gamma ?? "—"} for ${DR?.year ?? "—"}) and last year’s grain acres. The result is additional silage acreage. We fit alpha first and gamma second on earlier years.${chopExample}`],
         ["Extra acres = max(0, C_replay − C_base)", "Apply the 2012 shortfall to today’s acreage. Count only the increase in each state.",
           `Subtract the chopping already in the forecast from the replay estimate in each state. Keep positive increases and add them across states. That avoids counting existing drought effects twice.`]],
-      cue: "Point to the extra acres, then to the shaded states.",
-      notes: `What if we replayed the 2012 drought on today’s acres? When yield falls more than ${DR ? 100 * DR.threshold : "—"}% below trend, we estimate how much extra corn farmers might chop. This scenario adds about ${w12 ? (Math.round(w12.moved / 1000) * 1000).toLocaleString("en-US") : "—"} silage acres. Can we see that harvest decision from space?`,
-      go: () => { M.wi.mode = DR?.by_year[2012] ? 2012 : "custom"; M.wi.pct = 30; M.wi.where = "ALL"; setLayer("whatif"); resetView(); }, done: () => Object.assign(M.wi, saved)},
+      cue: "Point to Illinois, then give the national increase.",
+      notes: `What if we replayed the 2012 drought on today’s acres? When yield falls more than ${DR ? 100 * DR.threshold : "—"}% below trend, we estimate how much extra corn farmers might chop. Illinois alone adds about ${replay.IL == null ? "—" : acres(Math.round(replay.IL / 1000) * 1000)} acres. Nationally, we add about ${w12 ? (Math.round(w12.moved / 1000) * 1000).toLocaleString("en-US") : "—"} silage acres. Can we see that harvest decision from space?`,
+      view: {title: `${silage} · extra silage acres in a 2012 drought replay`, vals: replay, ramp: SEQ2, fmt: kfmt,
+        focus: ["IL"], caption: `Illinois · ${acres(replay.IL)} extra acres if 2012 yield losses repeat on today’s acreage.`}},
     {short: "From space", ask: "Ask 5 · a signal NASS doesn't use for acreage", t: "Sentinel-2 field rule · silage or grain?", secs: 36,
       tiles: [{v: FIELDS ? `${FIELDS.correct} of ${FIELDS.n}` : "—", l: "Correct Maryland field-year calls", s: "labels from USDA ARS Beltsville"}, {v: FIELDS?.cutoff != null ? `< ${FIELDS.cutoff} days` : "—", l: "80% to 20% greenness", s: "one cut-off, learned in Quebec"}],
       math: [
@@ -424,28 +493,78 @@ function briefingSteps() {
         [`X < ${cutoff} + 3 and winter NDVI > 0.65`, "Also call silage under this condition in winter-vegetation counties. Otherwise call grain.",
           `For a borderline drop, allow three extra days only in a county with winter vegetation and only if median winter NDVI exceeds 0.65. Otherwise the rule calls grain.`]],
       src: "USDA labels come from one Maryland research farm. These field calls do not enter the acreage forecasts.",
-      cue: "Start on USDA test fields. Trace the white line between the two thresholds.",
+      cue: "Trace Field 280’s drop. Click Field 24 to compare, then try the live check.",
       demo: demo ? `Any field in the US (live) → paste ${demo.lat.toFixed(5)}, ${demo.lon.toFixed(5)} → Set pin → Season ${demo.year} → Check this field. The live check samples a 45 m radius. Compare its drop time with the whole field. If the archive is slow, return to USDA test fields → ${demo.year} → Field ${demo.field}.` : "",
-      notes: `This field dropped from 80% to 20% of its greenness range in ${demo?.features.drop_days ?? "—"} days. That’s faster than our ${cutoff}-day cutoff, so we called it silage. USDA’s label agrees. We got ${FIELDS?.correct ?? "—"} of ${FIELDS?.n ?? "—"} field-years right on this one Maryland farm. Let’s check a spot inside that field.`,
-      go: async () => { closeFieldCard(); if (!OV.sats) { OV.sats = true; await drawOverlays(); } setLayer("satellite"); resetView(); await openFieldCard("test", demo); }, done: () => closeFieldCard()},
+      notes: `Now we’re at one USDA research farm in Beltsville, Maryland. We checked ${nFields ?? "—"} fields across ${FIELDS?.n ?? "—"} field-seasons. The gold outline marks Field ${demo?.field ?? "—"}. Its greenness dropped in ${demo?.features.drop_days ?? "—"} days. That’s under ${cutoff} days, a sign it was chopped green for silage. Field ${slow?.field ?? "—"} faded over ${slow?.features.drop_days ?? "—"} days as grain dried. USDA confirms both. We got ${FIELDS?.correct ?? "—"} of ${FIELDS?.n ?? "—"} right.`,
+      view: {field: true, focus: ["MD"], vals: {MD: nFields}, title: "Beltsville, Maryland · USDA research farm",
+        caption: `${nFields ?? "—"} fields · ${FIELDS?.n ?? "—"} harvest records · ${FIELDS?.correct ?? "—"} correct calls`},
+      go: () => openFieldCard("test", demo), done: closeFieldCard},
     {short: "Traps", ask: "The traps you warned us about", t: "Sentinel-2 field rule across regions", secs: 27,
       list: [["One harvest calendar", early && late ? `Half of silage chopped by ${doyDate(early[1].typical_half_doy)} in ${NAMES[early[0]] || early[0]}, ${doyDate(late[1].typical_half_doy)} in ${NAMES[late[0]] || late[0]}: each field is read from its own peak` : "Each field is read from its own peak"],
         ["Soil colour differs by region", "The rule uses each field's own green-to-bare range, never a fixed threshold"], ["Clouds", "Cloudy pixels are dropped one by one; the curve is smoothed across passes"],
         ["Satellite alone", "Certified acres, drought and yield go in first"], ["Over-calibrating to one place", "Cut-off learned in Quebec, tested in Maryland: another country, another soil"]],
-      cue: "Point to the two dates on the harvest map.",
-      notes: `Half the silage harvest typically happens by ${early ? doyDate(early[1].typical_half_doy) : "—"} in ${early ? NAMES[early[0]] : "—"} and ${late ? doyDate(late[1].typical_half_doy) : "—"} in ${late ? NAMES[late[0]] : "—"}. We start each field’s clock at its own peak and measure the drop against its own range. We learned the cutoff in Quebec and tested it in Maryland. We still need evidence from more regions.`,
-      go: () => { setLayer("harvest"); resetView(); }},
+      cue: "Move from Maryland to the two outlined states. Read their dates.",
+      notes: `Would the same calendar work everywhere? Half the silage harvest typically happens by ${early ? doyDate(early[1].typical_half_doy) : "—"} in ${early ? NAMES[early[0]] : "—"} and ${late ? doyDate(late[1].typical_half_doy) : "—"} in ${late ? NAMES[late[0]] : "—"}. We start each field’s clock at its own peak and measure the drop against its own range. We learned the cutoff in Quebec and tested it in Maryland. We still need evidence from more regions.`,
+      view: {layer: "harvest", title: "Typical date half the silage has been chopped", focus: [early?.[0], late?.[0]],
+        caption: [early,late].filter(Boolean).map(([st,r]) => `${NAMES[st]} · ${doyDate(r.typical_half_doy)}`).join("     /     ")}},
     {short: "$100M?", ask: "“Would you bet 100 million dollars on your answer?”", t: `${grain} grain leads. ${silage} silage needs more evidence.`, secs: 28,
       b: `Grain beat last year in ${gw} of ${gn} years and landed ${pc1(Math.abs(G.us_error_pct))} from NASS's ${hold} total. Silage beat last year in ${sw} of ${sn}. The next test is whether field observations improve the state forecasts. After Finish, use “Find your area” to explore a county.`,
       src: `Code and data are open: ${REPO_URL().replace("https://", "")}`, credits: true,
       cue: "Pause on the final question. Click Finish after the closing line.",
       notes: `Where would I put the most confidence? Grain. For silage, I’d use the range and keep watching the harvest. Our next test is whether those field observations can reduce state errors across different regions. For now, the field rule stays separate from both acreage forecasts. Thank you.`,
-      go: () => { closeFieldCard(); OV.sats = false; drawOverlays(); setLayer(EXT.county.silage_2026 ? "silage_2026" : "dairy"); resetView(); setTimeout(() => $("#locq")?.focus(), 400); }},
+      view: {layer: "forecast", crop: "silage", title: `${silage} · 2026 silage acres`,
+        caption: `US forecast · ${kfmt(us(gid).v)} grain acres and ${kfmt(us(sid).v)} silage acres. Field checks are a separate test.`}},
   ];
 }
 let SCARD = null;   // /api/scorecard: the one-time grade on the held-out year
-function setLayer(k, crop) { if (crop) M.crop = crop; M.layer = k; M.sel = null; draw(); }
-let previousForecasts = null, BSTEP = -1, BSTEPS = null, BT0 = 0, BSTEP0 = 0, NOTESW = null, BTICK = null;
+function briefingView(view) {
+  M.briefView = view;
+  M.layer = view.layer || "history";
+  M.crop = view.crop || "silage";
+  if (view.year != null) M.year = view.year;
+  M.sel = null;
+  document.body.classList.toggle("field-step", !!view.field);
+  $("#tip").hidden = true;
+  draw();
+  const focus = GEO.states.filter(s => (view.focus || []).includes(s.code));
+  if (focus.length) {
+    const bounds = focus.map(s => s.b);
+    const edge = i => (i < 2 ? Math.min : Math.max)(...bounds.map(b => b[i]));
+    zoomToRect([0,1,2,3].map(edge), 0.73, 2.8, 680);
+  } else tween({k: 1, tx: 0, ty: 0}, 620);
+}
+function briefingLegend(cls) {
+  const v = M.briefView, box = $("#legend-map");
+  const states = GEO.states.filter(s => (v.outline || v.focus || []).includes(s.code));
+  $("#selpath").setAttribute("d", states.map(s => s.d).join(" "));
+  $("#usmap").setAttribute("aria-label", v.title + ". " + v.caption);
+  const caption = $("#briefcaption") || el("div", {id: "briefcaption"});
+  caption.textContent = v.caption;
+  if (!caption.isConnected) $(".stage").append(caption);
+  const title = el("div", {className: "lt", textContent: v.title});
+  if (v.field) {
+    if (v.picking) { box.replaceChildren(title); return; }
+    const reopen = el("button", {className: "ghost", type: "button", textContent: "Show the fields"});
+    reopen.onclick = () => openFieldCard("test", FC.sel || demoField());
+    caption.append(" ", reopen);
+    box.replaceChildren(title);
+    return;
+  }
+  if (!cls.bins.length) { box.replaceChildren(title, "No data available"); return; }
+  if (GEO.states.some(s => !["AK","HI","PR","DC"].includes(s.code) && CUR.vals[s.code] == null)) {
+    title.append(el("span", {className: "missing"}, el("i", {className: "dot", style: "background:" + NODATA + ";border:1px solid var(--muted)"}), "no data"));
+  }
+  if (v.binary) {
+    const key = v.binary.map((label,i) => el("span", {}, el("i", {className: "dot", style: "background:" + v.colors[i]}), label));
+    box.replaceChildren(title, el("div", {className: "rl"}, key));
+    return;
+  }
+  const ends = v.ends || (v.layer == "harvest" ? ["earlier", "", "later"] : ["less", "", "more"]);
+  const scale = el("div", {className: "ramp"}, cls.bins.map(b => el("i", {style: "background:" + b.c})));
+  const label = (n,i) => el("span", {textContent: `${CUR.fmt(n)} · ${ends[i]}`});
+  box.replaceChildren(title, scale, el("div", {className: "rl"}, label(cls.bins[0].lo,0), ends[1], label(cls.bins.at(-1).hi,2)));
+}
+let previousMap = null, BSTEP = -1, BSTEPS = null, BT0 = 0, BSTEP0 = 0, NOTESW = null, BTICK = null;
 async function startBriefing() {
   endGuide(false); closeLayerMenu(); closeFieldCard(); try { DR ??= await fetch("/api/drought").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
   try { SCARD ??= await fetch("/api/scorecard").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
@@ -453,7 +572,9 @@ async function startBriefing() {
   await loadFields().catch(() => null); S.tab = "map"; draw();
   // Keep the map on the models named in the talk, then restore the viewer's selections.
   endGuide(false);
-  previousForecasts = {...M.fcModel};
+  stopPlay();
+  const {layer, crop, sel, year, k, tx, ty, fcModel} = M;
+  previousMap = {layer, crop, sel, year, k, tx, ty, fcModel: {...fcModel}};
   Object.assign(M.fcModel, {grain: ag9Id(), silage: bs6Id()});
   BSTEPS = briefingSteps();
   document.body.classList.add("briefing"); BSTEP = -1; BT0 = Date.now(); await briefTo(0);
@@ -462,17 +583,18 @@ async function startBriefing() {
 }
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 function briefTile(x) { return el("div", {className: "btile"}, el("b", {textContent: x.v ?? "—"}), el("span", {textContent: x.l}), x.s ? el("small", {textContent: x.s}) : ""); }
-async function briefTo(i) {
+function briefTo(i) {
   if (BSTEP >= 0) BSTEPS[BSTEP].done?.();
   BSTEP = Math.max(0, Math.min(BSTEPS.length - 1, i)); BSTEP0 = Date.now(); const st = BSTEPS[BSTEP];
-  await st.go?.(); setTimeout(() => applyT(), 50);
+  briefingView(st.view);
+  st.go?.();
   let card = $("#briefcard"); if (!card) { card = el("div", {id: "briefcard", role: "region", "aria-live": "polite"}); document.body.append(card); }
   let bar = $("#briefbar"); if (!bar) { bar = el("div", {id: "briefbar", role: "navigation", "aria-label": "Briefing steps"}); document.body.append(bar); }
   bar.replaceChildren(...BSTEPS.map((s, j) => { const b = el("button", {type: "button", className: j == BSTEP ? "on" : j < BSTEP ? "past" : "", textContent: s.short, title: s.t}); b.onclick = () => briefTo(j); return b; }));
   const prev = el("button", {className: "ghost", type: "button", textContent: "← Back", disabled: BSTEP == 0}); prev.onclick = () => briefTo(BSTEP - 1);
   const next = el("button", {className: "act", type: "button", textContent: BSTEP == BSTEPS.length - 1 ? "Finish" : "Next →"}); next.onclick = () => BSTEP == BSTEPS.length - 1 ? endBriefing() : briefTo(BSTEP + 1);
   const exit = el("button", {className: "linkish", type: "button", textContent: "Exit (Esc)"}); exit.onclick = endBriefing;
-  const notes = el("button", {className: "linkish", type: "button", textContent: "Speaker notes (N)"}); notes.onclick = openNotes;
+  const notes = el("button", {className: "linkish", type: "button", textContent: self === top ? "Speaker notes (N)" : "Slide notes PDF (N)"}); notes.onclick = openNotes;
   const credits = st.credits && TEAM?.members?.length ? el("div", {className: "bcred"}, TEAM.members.map(m => el("span", {textContent: m.name + (m.role ? " · " + m.role : "")}))) : null;
   const chart = st.chart ? el("div", {className: "bcharts"}) : null; if (chart) chart.innerHTML = st.chart;
   const legend = st.legend ? el("div", {className: "blegend"}, el("i", {className: "ours"}), "Kernel", el("i", {className: "base"}), "Same as last year") : null;
@@ -485,11 +607,28 @@ async function briefTo(i) {
       [el("dt", {textContent: eq}), el("dd", {textContent: note})])) : null,
     st.b ? el("p", {textContent: st.b}) : null, credits, st.src ? el("div", {className: "bsrc", textContent: st.src}) : null,
     el("div", {className: "grow"}, notes, exit, prev, next)].filter(Boolean));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const node of [card, $("#briefcaption"), $("#legend-map"), $("#fieldcard")]) {
+      if (!node) continue;
+      node.getAnimations().forEach(a => a.cancel());
+      const reveal = node.id == "fieldcard";
+      node.animate([{opacity: reveal ? 0 : 0.3, translate: "0 7px"}, {opacity: 1, translate: "0 0"}],
+        {duration: 280, delay: reveal ? 520 : 0, fill: "backwards", easing: "ease-out"});
+    }
+  }
   next.focus({preventScroll: true}); card.scrollTop = 0;
   bar.querySelector(".on").scrollIntoView({block: "nearest", inline: "nearest"});
   renderNotes();
 }
 function openNotes() {   // presenter window: the script for this step, the next step, and the clock
+  // An embedded Space can open a tab but cannot reliably access its document.
+  if (self !== top) {
+    const page = BSTEP < 3 ? 1 : BSTEP < 6 ? 2 : BSTEP < 8 ? 3 : 4;
+    const link = $("#briefguide");
+    if (link.hasAttribute("download")) link.click();
+    else window.open(link.href + "#page=" + page, "_blank", "noopener");
+    return;
+  }
   if (NOTESW && !NOTESW.closed) { NOTESW.focus(); return; }
   NOTESW = open("", "kernel-notes", "width=640,height=810"); if (!NOTESW) { alert("Allow pop-ups for this page to open the speaker notes."); return; }
   NOTESW.document.title = "Kernel briefing: speaker notes";
@@ -529,7 +668,12 @@ function briefKey(e) {
   else if (e.key == "Escape") { e.preventDefault(); e.stopPropagation(); endBriefing(); }
 }
 function endBriefing() {
-  BSTEPS?.[BSTEP]?.done?.(); Object.assign(M.fcModel, previousForecasts); BSTEP = -1; $("#briefcard")?.remove(); $("#briefbar")?.remove(); document.body.classList.remove("briefing"); removeEventListener("keydown", briefKey, true);
+  if (BSTEP < 0) return;
+  BSTEPS[BSTEP].done?.();
+  tween.id++;
+  Object.assign(M, previousMap); delete M.briefView;
+  $("#briefcaption")?.remove(); $("#usmap").setAttribute("aria-label", "Map of US states");
+  BSTEP = -1; $("#briefcard")?.remove(); $("#briefbar")?.remove(); document.body.classList.remove("briefing", "field-step"); removeEventListener("keydown", briefKey, true);
   clearInterval(BTICK); if (NOTESW && !NOTESW.closed) NOTESW.close(); NOTESW = null;
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => null);
   draw(); setTimeout(() => applyT(), 50);
@@ -615,7 +759,7 @@ function decorateRoads(rg) {        // whole-route highlight on hover, and ancho
 }
 let ROADPTS = [];
 let lodTimer = null;
-function scheduleLOD() { clearTimeout(lodTimer); lodTimer = setTimeout(drawLOD, 80); }
+function scheduleLOD() { clearTimeout(lodTimer); if (!M.briefView) lodTimer = setTimeout(drawLOD, 80); }
 function viewBox() { return [(VB.x - M.tx) / M.k, (VB.y - M.ty) / M.k, (VB.x + VB.w - M.tx) / M.k, (VB.y + VB.h - M.ty) / M.k]; }
 async function drawLiveOverlays() {
   if (OV.cities && !CITIES) CITIES = await fetch("/api/cities").then(r => r.ok ? r.json() : {cities: []}).then(j => j.cities.map(c => ({...c, xy: ALB(c.lon, c.lat)}))).catch(() => []);
