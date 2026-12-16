@@ -18,6 +18,7 @@ const GROUP_ICON = {"Our forecast": "\u{1F4C8}", "What happened before": "\u{1F4
 const LAYER_GROUPS = [
   ["Our forecast", [
     ["forecast", "Acres we expect in 2026", "Each state is colored by how many acres one of our models expects to be harvested in 2026. Lighter means more acres. Pick a different model in the next box."],
+    ["silage_2026", "Silage acres by county, 2026", "State forecast split by each county's 2022 Census share; not a county model. Our headline silage model forecasts whole states; each county gets the share of its state's silage acres it had in the 2022 USDA Census of Agriculture, so it shows where the 2026 acres are likely to be, not a separate county forecast."],
     ["change", "2026 compared with last year", "Red states are expected to harvest more acres than last year, blue states fewer. Gray means about the same."],
     ["whatif", "What if a drought hits?", "Drag the slider or replay a real drought year: the headline silage model adds the acres farmers chop when their corn fails. Red states gain the most silage, and those acres come out of the grain harvest."],
     ["disagree", "Where our models disagree", "How far apart our models' 2026 numbers are in each state. Lighter means the models disagree more, so the number there is less certain."]]],
@@ -40,7 +41,7 @@ const LAYER_GROUPS = [
     ["error", "How far off each model was, by state", "For each state, how far a model's past forecasts were from the official count, on average. Darker means closer, so darker is better."]]],
 ];
 const LAYERS = LAYER_GROUPS.flatMap(g => g[1]);
-const COUNTY_LAYERS = new Set(["dairy", "silage_county", "weather", "frost", "feed"]);
+const COUNTY_LAYERS = new Set(["dairy", "silage_county", "silage_2026", "weather", "frost", "feed"]);
 const doyDate = d => d == null ? "\u2014" : new Date(2026, 0, d).toLocaleDateString("en-US", {month: "short", day: "numeric"});
 const money = v => v == null ? "\u2014" : v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + Math.round(v / 1e6) + "M" : "$" + Math.round(v).toLocaleString("en-US");
 const SIGNALS = {
@@ -118,6 +119,11 @@ function layerValues() {
     var est = new Set(EXT.county.estimated?.[key]?.[M.cyear] || []);
     note = est.size ? `USDA withholds ${est.size.toLocaleString("en-US")} counties to protect individual farms. Those are estimated (marked ≈) from ${M.layer == "dairy" ? "how many farms of each herd size the county has" : "their dairy herds"}, scaled to the state's Census total.`
       : "Counties the census did not publish (to protect individual farms) show as no data.";
+  } else if (M.layer == "silage_2026") {     // [acres, lo80, hi80, share of state, withheld-and-allocated]
+    const S6 = EXT.county.silage_2026 || {}, yr = EXT.county.silage_2026_meta?.source_year || 2022;
+    title = `Silage acres per county, 2026: state forecast × ${yr} Census share`; ramp = SEQ; fmt = v => kfmt(v) + " acres";
+    var est = new Set(); for (const f in S6) if (S6[f][0] != null) { vals[f] = S6[f][0]; if (S6[f][4]) est.add(f); }
+    note = `County numbers add up to the state forecast. USDA withheld ${est.size.toLocaleString("en-US")} counties to protect individual farms: they share the state's leftover ${yr} Census acres by their corn-for-grain acres (marked ≈). Withheld counties with no grain number show as no data.`;
   } else if (M.layer == "weather") {
     const yrs = Object.keys(EXT.county.weather).map(Number); if (!yrs.includes(M.wyear)) M.wyear = Math.max(...yrs.filter(y => y < 2026));
     const i = M.wx == "rain" ? 0 : 1; div = true; var flip = M.wx == "rain"; fmt = v => (v >= 0 ? "+" : "") + (100 * v).toFixed(M.wx == "rain" ? 0 : 1) + "%";
@@ -223,9 +229,11 @@ const FIPS = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"
 const stateOfFips = f => FIPS[String(f).slice(0, 2)];
 function hoverCounty(e, f) {
   const v = CUR?.vals[f], t = $("#tip"), name = countyName(f), est = CUR?.est?.has(f);
-  const farms = M.layer == "dairy" ? EXT.county.farms?.[M.cyear]?.[f] : null;
-  t.replaceChildren(...[el("b", {textContent: name}), el("div", {textContent: v == null ? "No data" : (est ? "≈ " : "") + CUR.fmt(v)}),
+  const farms = M.layer == "dairy" ? EXT.county.farms?.[M.cyear]?.[f] : null, s6 = M.layer == "silage_2026" ? EXT.county.silage_2026?.[f] || [] : null;
+  t.replaceChildren(...[el("b", {textContent: name}), el("div", {textContent: v == null ? (s6 ? "—" : "No data") : (est ? "≈ " : "") + CUR.fmt(v)}),
     farms != null ? el("div", {textContent: `${farms.toLocaleString("en-US")} dairy farm${farms == 1 ? "" : "s"}` + (v != null && farms ? ` · about ${kfmt(v / farms)} cows each` : "")}) : null,
+    s6 ? el("div", {textContent: `Share of state: ${s6[3] != null ? (100 * s6[3]).toFixed(1) + "%" : "—"}`}) : null,
+    s6 ? el("div", {textContent: `80% range: ${s6[1] != null ? kfmt(s6[1]) + "–" + kfmt(s6[2]) + " acres" : "—"}`}) : null,
     est ? el("div", {className: "muted", textContent: "Estimated: USDA withheld the exact number to protect individual farms."}) : null,
     el("div", {className: "muted", textContent: "Click to open the state"})].filter(Boolean));
   t.hidden = false; t.style.left = Math.min(e.clientX + 14, innerWidth - 300) + "px"; t.style.top = e.clientY + 14 + "px";
@@ -434,7 +442,7 @@ function panel() {
       const tr = el("tr", {}, el("td", {textContent: label}), el("td", {className: "n", textContent: (CUR.est.has(k) ? "≈ " : "") + CUR.fmt(v)})); tr.onclick = () => select(st); t.append(tr); }); kids.push(t); }
   } else {
     const name = NAMES[code] || code; let v = CUR.vals[code];
-    if (CUR.county && (M.layer == "dairy" || M.layer == "silage_county")) { v = 0; let n = 0; for (const f in CUR.vals) if (stateOfFips(f) == code) { v += CUR.vals[f]; n++; } if (!n) v = null; }
+    if (CUR.county && (M.layer == "dairy" || M.layer == "silage_county" || M.layer == "silage_2026")) { v = 0; let n = 0; for (const f in CUR.vals) if (stateOfFips(f) == code) { v += CUR.vals[f]; n++; } if (!n) v = null; }
     const close = el("button", {className: "ghost", textContent: "← United States"}); close.onclick = () => { M.sel = null; draw(); resetView(); };
     const brief = stateBriefButton(code);
     const rows = MAP.history.filter(r => r.state == code && r[crop] != null).map(r => [r.year, r[crop]]);
@@ -965,7 +973,8 @@ function locBlock() {
       tile("Milk cows in this county", cows[f] != null ? approx(estC, f) + Math.round(cows[f]).toLocaleString("en-US") : "—", farms[f] ? `${farms[f]} dairy farm${farms[f] == 1 ? "" : "s"}` : "no dairy farms counted"),
       tile(`Milk cows within ${M.nearMi} mi`, kfmt(sum(cows)), `${near.filter(n => cows[n.c.id] > 0).length} counties`),
       tile("Silage acres, this county", sil[f] != null ? approx(estS, f) + kfmt(sil[f]) : "—"),
-      tile(`Silage within ${M.nearMi} mi`, kfmt(sum(sil)) + " ac")),
+      tile(`Silage within ${M.nearMi} mi`, kfmt(sum(sil)) + " ac"),
+      C.silage_2026 ? tile("Silage acres 2026, this county", C.silage_2026[f]?.[0] != null ? (C.silage_2026[f][4] ? "≈ " : "") + kfmt(C.silage_2026[f][0]) : "—", "state forecast × 2022 Census share") : null),
       el("div", {className: "ctl inline"}, el("span", {className: "ctl-l", textContent: "Look within"}), radius),
       el("p", {className: "note", textContent: `${yr} USDA Census of Agriculture. ≈ = estimated where USDA withheld the exact number to protect individual farms.`}));
     if (top.length) { kids.push(el("h3", {textContent: "\u{1F404} Biggest dairy counties near you"}));

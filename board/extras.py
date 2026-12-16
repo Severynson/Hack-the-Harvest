@@ -162,6 +162,22 @@ def county_layers(problems: list) -> dict:
             out["names"].setdefault(f, f"{c}, {s}")
     except Exception as error:  # noqa: BLE001
         problems.append(f"county weather: {error}")
+    # 2026 silage by county: the state forecast (B-S6) split by each county's 2022 Census share. Not a county
+    # model. Built by test_models/countySilage/build_county_silage.py; {fips: [acres, lo80, hi80, share, est]},
+    # est = 1 where USDA withheld the county and its share was allocated. Withheld with no basis: acres null.
+    path = REPO / "test_models" / "countySilage" / "out" / "county_silage_2026.csv"
+    if path.exists():
+        try:
+            t = pd.read_csv(path, dtype={"fips": str})
+            out["silage_2026"] = {f: [_i(a), _i(lo), _i(hi), _r(s, 5), int(m != "published")] for f, a, lo, hi, s, m in
+                                  zip(t["fips"], t["acres_2026"], t["lo80"], t["hi80"], t["share_of_state"], t["method"])}
+            out["silage_2026_meta"] = {"model": "B-S6", "source_year": int(t["source_year"].iloc[0])}
+            for f, c, s in zip(t["fips"], t["county"], t["state"]):
+                out["names"].setdefault(f, f"{c}, {s}")
+        except Exception as error:  # noqa: BLE001
+            problems.append(f"county silage 2026: {error}")
+    else:
+        problems.append("county silage 2026: run test_models/countySilage/build_county_silage.py")
     return out
 
 

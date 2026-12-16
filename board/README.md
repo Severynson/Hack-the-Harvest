@@ -147,3 +147,11 @@ state's NASS final for the year before, from the same file). Errors use the lead
 (`errors_from_predictions`), so numbers match it. It also gives per-state 2025 misses, silage share
 of corn acres, error by year 2012-2025 and the Sep/Oct/Nov lead-time curve. The 2025 replay has no
 stored 80% ranges, so `lo80`, `hi80`, `inside80` and `inside80_rate` are null ("—").
+
+**Silage acres by county, 2026 (Map tab, "Our forecast").** Not a county model: each state's 2026
+silage forecast from the headline model (B-S6, with its 80% range) is split by the share of that
+state's corn-for-silage acres each county had in the 2022 Census of Agriculture. Built by
+`test_models/countySilage/build_county_silage.py` into `test_models/countySilage/out/county_silage_2026.csv`
+and served by `board/extras.py` as `county.silage_2026` (`{fips: [acres, lo80, hi80, share, estimated]}`).
+Counties USDA withheld ("(D)") share the state's leftover Census acres by their 2022 corn-for-grain
+acres (shown with ≈); withheld counties with no grain number stay empty ("—").
