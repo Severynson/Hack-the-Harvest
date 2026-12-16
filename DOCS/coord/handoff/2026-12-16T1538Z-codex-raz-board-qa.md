@@ -1,0 +1,2 @@
+# Equation Q&A
+The user requested guide-only delivery. The two individual PDFs have two script pages plus four question pages each. The combined guide has 12 pages. Verified the calculations against the notebook, exports and field rule. No dashboard code or deployment changes. To verify the original script use node --check board/story.js on raz/board-edits. These are separate presentation copies, so a later export may change the illustrative numbers.
