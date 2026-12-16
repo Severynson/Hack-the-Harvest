@@ -263,14 +263,24 @@ function briefingSteps() {
       go: () => { M.fyear = feedYears().at(-1); setLayer("feed"); resetView(); }},
     {t: "Every field, from space", b: `Sentinel-2 and Landsat photograph every US cornfield every few days. Silage fields lose their green in days; grain fades over weeks. That one rule calls ${FIELDS ? FIELDS.correct + " of " + FIELDS.n : "42 of 44"} of USDA's labeled test fields right.`,
       go: async () => { closeFieldCard(); if (!OV.sats) { OV.sats = true; await drawOverlays(); } setLayer("satellite"); resetView(); await openFieldCard("test"); }, done: () => closeFieldCard()},
+    ...(SCARD ? [scorecardStep()] : []),
     {t: "Your county", b: `Type any town, ZIP code or county in \u201cFind your area\u201d: the cows, silage, weather, forecast and next satellite picture around it. All the code and data are open: ${REPO_URL().replace("https://", "")}. Thank you.`,
       go: () => { closeFieldCard(); OV.sats = false; drawOverlays(); setLayer("dairy"); setTimeout(() => $("#locq")?.focus(), 400); }},
   ];
+}
+let SCARD = null;   // /api/scorecard: the one-time grade on the held-out year
+function scorecardStep() {
+  const y = SCARD.holdout_year, pc = v => v == null ? "—" : v.toFixed(1) + "%", row = c => (SCARD.summary || []).find(r => r.crop == c);
+  const line = (c, lab) => { const r = row(c); return r ? `${lab}: ${r.n_states ?? "—"} states graded, ${pc(r.state_error_pct)} off by state (same as last year: ${pc(r.baseline_state_error_pct)}), US ${pc(r.us_error_pct)} off.` : `${lab}: —.`; };
+  const saved = M.year;
+  return {t: `Graded against NASS ${y ?? "—"}`, b: `We forecast both numbers USDA asked for, grain and silage acres, for the US and every state. ${y ?? "The last year"} was held out and scored once. ${line("silage", "Silage")} ${line("grain", "Grain")}`,
+    go: () => { if (y != null && MAP.history.some(r => r.year == y && r.silage != null)) M.year = y; setLayer("history", "silage"); resetView(); }, done: () => { M.year = saved; }};
 }
 function setLayer(k, crop) { if (crop) M.crop = crop; M.layer = k; M.sel = null; draw(); }
 let BSTEP = -1, BSTEPS = null;
 async function startBriefing() {
   endGuide(false); closeLayerMenu(); try { DR ??= await fetch("/api/drought").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
+  try { SCARD ??= await fetch("/api/scorecard").then(r => r.ok ? r.json() : null); } catch (e) { /* optional */ }
   await loadFields().catch(() => null); S.tab = "map"; draw();
   BSTEPS = briefingSteps(); document.body.classList.add("briefing"); BSTEP = -1; await briefTo(0);
   try { await document.documentElement.requestFullscreen?.(); } catch (e) { /* not allowed: fine */ }

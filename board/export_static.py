@@ -31,6 +31,7 @@ def main(out: Path = HERE / "kernel_board_snapshot.html") -> Path:
         "/api/tle": json.loads((HERE / "tle.json").read_text()),
         "/api/trade": json.loads((HERE / "trade.json").read_text()),
         "/api/drought": app.drought_data(fresh=1),
+        "/api/scorecard": app.scorecard_data(fresh=1),
         "/api/fields_md": json.loads((HERE / "fields_md.json").read_text()),
         "/api/team": json.loads((HERE / "team.json").read_text()),
         "/api/cities": json.loads((HERE / "cities.json").read_text()),

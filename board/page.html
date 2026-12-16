@@ -58,6 +58,13 @@ tr.bench td{color:var(--muted);background:#12161d}tr.bench td b{color:var(--text
 #usmap .lbl.dark{fill:#0b0e13;stroke:rgba(255,255,255,.35)}
 #usmap .lbl{fill:#e6e9ee;font-family:var(--sans);font-weight:600;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:#0b0e13;stroke-width:.35;opacity:.85}
 #mapctl .ask{font-weight:600;color:var(--text)}
+.gr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:0 0 8px}
+.gr-kpis .kpi{padding:12px 16px}.gr-kpis .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:2px 0;border-top:1px solid var(--line)}
+.gr-kpis .row span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#graded th[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}#graded tbody tr{cursor:default}
+.gr-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}.gr-two .card{margin:0}
+.gr-mark{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:0 5px;font-size:11px;margin-left:6px}
+tr.gr-hl td:first-child{box-shadow:inset 2px 0 var(--accent)}
 #mapctl .layersel{font-weight:600;border-color:var(--accent);min-width:260px}
 #usmap.countymode #states .st{pointer-events:none}#usmap .cty{stroke:#0b0e13;stroke-width:.15;cursor:pointer;display:none}#usmap.countymode .cty{display:inline}
 #usmap .cty:hover{filter:brightness(1.35)}#usmap.countymode .borders{stroke:#e6e9ee;stroke-opacity:.5}
@@ -277,6 +284,26 @@ body.booting nav,body.booting main>:not(#boot),body.booting #briefbtn,body.booti
  </div>
 </section>
 
+<section id="graded" hidden>
+ <div id="gr-msg"></div>
+ <div id="gr-body" hidden>
+  <div class="gr-kpis" id="gr-kpis"></div>
+  <p class="note" id="gr-cap"></p>
+  <div class="card"><h2>Every state, both crops</h2>
+   <div class="bar"><span class="seg" id="gr-crop"></span><span class="note" id="gr-int"></span></div>
+   <div class="scroll"><table id="gr-states"><thead></thead><tbody></tbody></table></div></div>
+  <div class="card"><h2>Silage share, like for like</h2>
+   <p class="note" id="gr-share-note"></p>
+   <div class="legend" id="gr-share-legend"></div>
+   <div class="scroll"><table id="gr-share"><thead></thead><tbody></tbody></table></div></div>
+  <div class="card"><h2>Error by year</h2><p class="note">State error %: share of acres put in the wrong state. Lower is better.</p>
+   <div class="legend" id="gr-year-legend"></div><div class="gr-two" id="gr-year"></div></div>
+  <div class="card" id="gr-lead-card" hidden><h2>Lead time</h2><p class="note">Error by forecast date, averaged over the backtest years.</p>
+   <div class="scroll"><table id="gr-lead"></table></div></div>
+  <p class="note" id="gr-src"></p>
+ </div>
+</section>
+
 <section id="tiers" hidden>
  <p class="note" id="tiers-about"></p>
  <div id="tiers-body"></div>
@@ -345,8 +372,8 @@ const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=document.createE
 const SLOTS=["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"],SHAPES=["circle","square","triangle","diamond","circle","square","triangle","diamond"];
 const nf1=new Intl.NumberFormat("en-US",{maximumFractionDigits:1,minimumFractionDigits:1}),nf0=new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
 const pct=v=>v==null||Number.isNaN(v)?"—":nf1.format(v),kac=v=>v==null?"—":nf0.format(v/1000),dash="—";
-let D,BT={},MODELS={},CAT={},S={tab:"map",asof:"nov",target:"silage",ftarget:"silage",y0:null,y1:null,fams:new Set(),src:"",q:"",sort:"state",dir:1,sel:new Map(),feval:"",fsort:"silage_f1",fdir:-1};
-const TABS=[["map","Map"],["tiers","Tier A / B"],["leader","Leaderboard"],["compare","Compare"],["forecast","2026 forecast"],["field","Field models (satellite)"],["add","Add a model"],["about","About & code"]];
+let D,BT={},MODELS={},CAT={},S={tab:"map",gcrop:"grain",gsort:"state",gdir:1,gshare:"nass",gsdir:-1,asof:"nov",target:"silage",ftarget:"silage",y0:null,y1:null,fams:new Set(),src:"",q:"",sort:"state",dir:1,sel:new Map(),feval:"",fsort:"silage_f1",fdir:-1};
+const TABS=[["map","Map"],["graded","Graded vs NASS 2025"],["tiers","Tier A / B"],["leader","Leaderboard"],["compare","Compare"],["forecast","2026 forecast"],["field","Field models (satellite)"],["add","Add a model"],["about","About & code"]];
 TABS.forEach(([id,label])=>{const b=el("button",{textContent:label,role:"tab",id:"tab-"+id});b.onclick=()=>{S.tab=id;draw()};$("#tabs").append(b)});
 function seg(box,key,opts){box.replaceChildren(...opts.map(([v,l])=>{const b=el("button",{textContent:l});b.setAttribute("aria-pressed",S[key]==v);b.onclick=()=>{S[key]=v;draw()};return b}))}
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -480,6 +507,80 @@ function field(){const count={};D.field.forEach(r=>count[r.evaluated_on]=(count[
  $("#field-table tbody").replaceChildren(...rows.map(r=>el("tr",{},cols.map(([k,,c])=>el("td",{className:c||(k=="note"?"note":""),textContent:c?(k=="n_fields"?(r[k]??dash):f3(r[k])):(r[k]||"")})))))}
 
 
+// ------------------------------------------------ graded vs NASS: the held-out year, scored once (all numbers from /api/scorecard)
+let SC=null,SCERR=null,SCBUSY=false;
+const sgn=v=>v==null||Number.isNaN(v)?dash:(v>0?"+":v<0?"−":"")+nf1.format(Math.abs(v)),acres=v=>v==null?dash:nf0.format(v),cropName=c=>c=="grain"?"Grain":c=="silage"?"Silage":c;
+const GR_HL=new Set(["MI","NY","MD","WI","PA"]);
+function sortHead(thead,cols,sk,dk,onSort){thead.replaceChildren(el("tr",{},cols.map(([k,l,c])=>{const on=S[sk]==k;
+ const th=el("th",{className:c||"",textContent:l+(on?(S[dk]>0?" ↑":" ↓"):"")});
+ if(k){th.tabIndex=0;th.setAttribute("aria-sort",on?(S[dk]>0?"ascending":"descending"):"none");
+  const go=()=>{S[dk]=on?-S[dk]:(c?-1:1);S[sk]=k;onSort();setTimeout(()=>{const t=[...thead.querySelectorAll("th")].find(x=>x.textContent.startsWith(l));t&&t.focus()})};
+  th.onclick=go;th.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();go()}}}return th})))}
+function sortRows(rows,key,dir){return rows.sort((a,b)=>{const x=key(a),y=key(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(typeof x=="string"?x.localeCompare(y):x-y)*dir})}
+async function graded(){
+ if(!SC&&!SCERR){if(!SCBUSY){SCBUSY=true;$("#gr-msg").replaceChildren(el("p",{className:"note",textContent:"Loading the scorecard…"}));
+  try{const r=await fetch("/api/scorecard");if(!r.ok)throw new Error("HTTP "+r.status);SC=await r.json()}catch(e){SCERR=e.message}SCBUSY=false;if(S.tab=="graded")graded()}return}
+ if(SCERR){$("#gr-msg").replaceChildren(el("div",{className:"callout",textContent:"Scorecard not available yet: "+SCERR}));$("#gr-body").hidden=true;return}
+ $("#gr-msg").replaceChildren();$("#gr-body").hidden=false;
+ const Y=SC.holdout_year??dash,sum=SC.summary||[];
+ // 1. headline
+ $("#gr-kpis").replaceChildren(...["grain","silage"].map(c=>{const s=sum.find(r=>r.crop==c);
+  if(!s)return el("div",{className:"kpi"},el("div",{className:"eyebrow",textContent:cropName(c)}),el("div",{className:"big",textContent:dash}),el("div",{className:"note",textContent:"Not scored yet"}));
+  const row=(a,b)=>el("div",{className:"row"},el("span",{className:"muted",textContent:a}),el("span",{textContent:b}));
+  return el("div",{className:"kpi"},el("div",{className:"eyebrow",textContent:`${cropName(c)} · ${s.model??SC.models?.[c]??dash}`}),
+   el("div",{className:"big",textContent:acres(s.us_predicted)}),el("div",{className:"note",textContent:`US acres predicted · NASS final ${acres(s.us_actual)}`}),
+   row("US error",sgn(s.us_error_pct)+(s.us_error_pct!=null?" %":"")+`  (last year ${sgn(s.baseline_us_error_pct)}${s.baseline_us_error_pct!=null?" %":""})`),
+   row("State error",`${pct(s.state_error_pct)}${s.state_error_pct!=null?" %":""}  (last year ${pct(s.baseline_state_error_pct)}${s.baseline_state_error_pct!=null?" %":""})`),
+   row("States graded",s.n_states??dash),
+   row(`Backtest mean ${s.backtest_years?.length?s.backtest_years[0]+"–"+s.backtest_years.at(-1):""}`.trim(),`${pct(s.backtest_mean_state_error_pct)}${s.backtest_mean_state_error_pct!=null?" %":""}  (last year ${pct(s.baseline_backtest_mean_state_error_pct)}${s.baseline_backtest_mean_state_error_pct!=null?" %":""})`))}));
+ $("#gr-cap").textContent=`${Y} was held out of training and scored once, against NASS final acres. Both crops, in acres, not shares. "Last year" is the baseline that repeats the previous year's acres. US error is signed: + means we predicted too many acres.`;
+ // 2. every state
+ seg($("#gr-crop"),"gcrop",[["grain","Grain"],["silage","Silage"]]);
+ const cs=sum.find(r=>r.crop==S.gcrop);
+ $("#gr-int").textContent=cs?[cs.inside80_rate!=null?`Inside 80% range: ${pct(cs.inside80_rate*(cs.inside80_rate<=1?100:1))} % of states`:"",cs.interval_note||""].filter(Boolean).join(" · "):"";
+ const scol=[["state","State"],["predicted","Our acres","n"],["actual","NASS final","n"],["error_pct","Error %","n"],["baseline_error_pct","Last-year error %","n"],["","80% range","n"],["inside80","Inside 80%"]];
+ const draw2=()=>graded();
+ sortHead($("#gr-states thead"),scol,"gsort","gdir",draw2);
+ const sk=S.gsort=="error_pct"||S.gsort=="baseline_error_pct"?r=>r[S.gsort]==null?null:Math.abs(r[S.gsort]):S.gsort=="inside80"?r=>r.inside80==null?null:+r.inside80:r=>r[S.gsort];
+ const srows=sortRows((SC.states||[]).filter(r=>r.crop==S.gcrop),sk,S.gdir);
+ $("#gr-states tbody").replaceChildren(...srows.map(r=>el("tr",{},el("td",{},el("b",{textContent:r.state})),
+  el("td",{className:"n",textContent:acres(r.predicted)}),el("td",{className:"n",textContent:acres(r.actual)}),
+  el("td",{className:"n",textContent:sgn(r.error_pct)}),el("td",{className:"n muted",textContent:sgn(r.baseline_error_pct)}),
+  el("td",{className:"n muted",textContent:r.lo80!=null&&r.hi80!=null?`${acres(r.lo80)} to ${acres(r.hi80)}`:dash}),
+  el("td",{textContent:r.inside80==null?dash:r.inside80?"✓ yes":"✕ no",className:r.inside80==null?"muted":r.inside80?"":"muted"}))));
+ if(!srows.length)$("#gr-states tbody").append(el("tr",{},el("td",{colSpan:7,className:"muted",textContent:"No states scored for this crop."})));
+ // 3. silage share
+ const sh=SC.share||[],mx=Math.max(1,...sh.flatMap(r=>[r.model_silage_share_pct,r.nass_silage_share_pct]).filter(v=>v!=null));
+ $("#gr-share-note").textContent=`Silage acres as a share of all corn acres, ${Y}. Marked rows are the five states another team graded in a field study, so the two can be read side by side.`;
+ const ns="http://www.w3.org/2000/svg",dot=(m,n)=>{const W=200,H=14,X=v=>4+v/mx*(W-8),s=document.createElementNS(ns,"svg");s.setAttribute("width",W);s.setAttribute("height",H);s.setAttribute("aria-hidden","true");
+  const add=(t,a)=>{const k=document.createElementNS(ns,t);for(const q in a)k.setAttribute(q,a[q]);s.append(k)};add("line",{x1:4,x2:W-4,y1:7,y2:7,class:"grid"});
+  if(m!=null&&n!=null)add("line",{x1:X(m),x2:X(n),y1:7,y2:7,stroke:"var(--muted)","stroke-width":2});
+  if(n!=null)marker(add,"square",X(n),7,`var(${SLOTS[1]})`);if(m!=null)marker(add,"circle",X(m),7,`var(${SLOTS[0]})`);return s};
+ $("#gr-share-legend").replaceChildren(el("span",{},swatch(0),"Our model (circle)"),el("span",{},swatch(1),"NASS final (square)"),el("span",{},el("span",{className:"gr-mark",style:"margin:0",textContent:"cross-check"}),"Also graded by another team"));
+ const hcol=[["state","State"],["model","Our model %","n"],["nass","NASS %","n"],["diff","Difference, points","n"],["",`0 to ${nf1.format(mx)} %`]];
+ const hk={state:r=>r.state,model:r=>r.model_silage_share_pct,nass:r=>r.nass_silage_share_pct,diff:r=>r.model_silage_share_pct==null||r.nass_silage_share_pct==null?null:Math.abs(r.model_silage_share_pct-r.nass_silage_share_pct)}[S.gshare]||(r=>r.nass_silage_share_pct);
+ sortHead($("#gr-share thead"),hcol,"gshare","gsdir",draw2);
+ $("#gr-share tbody").replaceChildren(...sortRows([...sh],hk,S.gsdir).map(r=>{const d=r.model_silage_share_pct==null||r.nass_silage_share_pct==null?null:r.model_silage_share_pct-r.nass_silage_share_pct;
+  return el("tr",{className:GR_HL.has(r.state)?"gr-hl":""},el("td",{},el("b",{textContent:r.state}),GR_HL.has(r.state)?el("span",{className:"gr-mark",textContent:"cross-check"}):null),
+   el("td",{className:"n",textContent:pct(r.model_silage_share_pct)}),el("td",{className:"n",textContent:pct(r.nass_silage_share_pct)}),el("td",{className:"n muted",textContent:sgn(d)}),
+   el("td",{},dot(r.model_silage_share_pct,r.nass_silage_share_pct)))}));
+ if(!sh.length)$("#gr-share tbody").append(el("tr",{},el("td",{colSpan:5,className:"muted",textContent:"No share rows in the scorecard."})));
+ // 4. error by year
+ $("#gr-year-legend").replaceChildren(el("span",{},swatch(0),"Our model"),el("span",{},swatch(1),"Same as last year"));
+ const yb=$("#gr-year");yb.replaceChildren(...["grain","silage"].map(c=>{const box=el("div");return el("div",{},el("h2",{style:"font-size:13px",textContent:`${cropName(c)} · state error by year (%)`}),box)}));
+ ["grain","silage"].forEach((c,i)=>{const rows=(SC.by_year||[]).filter(r=>r.crop==c).sort((a,b)=>a.year-b.year);
+  lineChart(yb.children[i].lastChild,[{slot:0,label:"Our model",rows},{slot:1,label:"Same as last year",rows:rows.map(r=>({year:r.year,state_error_pct:r.baseline_state_error_pct}))}],"state_error_pct")});
+ // 5. lead time
+ const lt=SC.leadtime||[];$("#gr-lead-card").hidden=!lt.length;
+ if(lt.length){const dates=[...new Map(lt.map(r=>[r.asof,r.label||r.asof])).entries()];
+  const cell=(a,c,k)=>{const r=lt.find(x=>x.asof==a&&x.crop==c);return el("td",{className:"n",textContent:r?(k=="us_error_pct"?sgn(r[k]):pct(r[k])):dash})};
+  $("#gr-lead").replaceChildren(el("tr",{},["Forecast date","Grain state error %","Grain US error %","Silage state error %","Silage US error %","Years"].map((t,i)=>el("th",{className:i?"n":"",textContent:t}))),
+   ...dates.map(([a,l])=>el("tr",{},el("td",{textContent:l}),cell(a,"grain","state_error_pct"),cell(a,"grain","us_error_pct"),cell(a,"silage","state_error_pct"),cell(a,"silage","us_error_pct"),
+    el("td",{className:"n muted",textContent:(()=>{const n=[...new Set(lt.filter(x=>x.asof==a).map(x=>x.n_years))];return n.length?n.join(" / "):dash})()}))))}
+ // 6. sources
+ const src=SC.sources||[];$("#gr-src").replaceChildren(el("span",{textContent:"Sources: "}),...(src.length?src.flatMap((s,i)=>[i?", ":"",el("span",{className:"mono",textContent:s})]):[dash]));
+}
+
 function usForecast(id,target){const rows=D.forecast.filter(r=>r.model_id==id&&r.target==target);if(!rows.length)return null;
  const own=rows.find(r=>r.state=="US");return own?{v:own.predicted,lo:own.lo80,hi:own.hi80,how:"own"}:{v:rows.reduce((a,r)=>a+(r.predicted||0),0),how:"sum"}}
 function published(c){const ms=Object.values(MODELS).filter(m=>m.model==c.id&&m.target==c.crop);
@@ -526,7 +627,7 @@ function draw(){TABS.forEach(([id])=>{$("#"+id).hidden=S.tab!=id;$("#tab-"+id).s
  $("#global").hidden=!["tiers","leader","compare"].includes(S.tab);seg($("#asof"),"asof",(CAT.asof||[{key:"nov",label:"Nov 15"}]).map(a=>[a.key,a.label]));
  if(S.tab!="map")bootDone();
  if(S.tab=="map")mapTab().then(bootDone,e=>{if(!bootFail("The map could not load: "+e.message))$("#problems").replaceChildren(el("div",{className:"callout",textContent:"Map could not load: "+e.message}))});
- if(S.tab=="about")aboutTab();if(S.tab=="tiers")tiers();if(S.tab=="leader")leader();if(S.tab=="compare")compare();if(S.tab=="forecast")forecast();if(S.tab=="field")field()}
+ if(S.tab=="about")aboutTab();if(S.tab=="graded")graded();if(S.tab=="tiers")tiers();if(S.tab=="leader")leader();if(S.tab=="compare")compare();if(S.tab=="forecast")forecast();if(S.tab=="field")field()}
 
 // ------------------------------------------------ loading screen (the map data is big, so the first load takes a while)
 const BOOT={t0:performance.now(),on:null,steps:[["board","Reading every model's results"],["map","Downloading the map data"],["draw","Drawing the map"]]};
@@ -558,7 +659,7 @@ $("#feval").onchange=e=>{S.feval=e.target.value;draw()};$("#clear").onclick=()=>
 $("#refresh").onclick=()=>{const b=$("#refresh");b.disabled=true;b.textContent="Refreshing…";FRESH=1;GEO=null;load().finally(()=>{FRESH=0;b.disabled=false;b.textContent="Refresh"})};
 $("#zin").onclick=()=>zoomAt([VB.x+VB.w/2,VB.y+VB.h/2],1.8,true);$("#zout").onclick=()=>zoomAt([VB.x+VB.w/2,VB.y+VB.h/2],1/1.8,true);$("#zreset").onclick=()=>{M.sel=null;draw();resetView()};
 $("#zslider").oninput=e=>{const k=sliderToK(+e.target.value);zoomAt([VB.x+VB.w/2,VB.y+VB.h/2],k/M.k)};$("#zme").onclick=()=>zoomToMe();$("#guidebtn").onclick=()=>startGuide(0);$("#briefbtn").onclick=()=>startBriefing();addEventListener("keydown",e=>{if(e.key=="Escape")$("#drawer").hidden=true});
-addEventListener("resize",()=>{if(S.tab=="compare"||S.tab=="forecast")draw()});
+addEventListener("resize",()=>{if(S.tab=="compare"||S.tab=="forecast"||S.tab=="graded")draw()});
 addEventListener("keydown",e=>{if(S.tab!="map"||e.target.tagName=="INPUT"||e.target.tagName=="SELECT"||document.querySelector(".gbub,#lmenu"))return;if(e.key=="+"||e.key=="=")$("#zin").click();if(e.key=="-")$("#zout").click();if(e.key=="0"||e.key=="Escape"){M.sel=null;draw();resetView()}
  const pan={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(pan&&!e.target.closest?.("#sp")){e.preventDefault();tween(clampT({k:M.k,tx:M.tx+pan[0]*120,ty:M.ty+pan[1]*90}),160)}});
 if(window.__SNAP){$("#refresh").hidden=true;}

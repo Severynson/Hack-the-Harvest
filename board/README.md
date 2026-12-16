@@ -22,7 +22,7 @@ Press **Refresh** on the page after a model finishes a run.
   cows and silage in that county and within 25 / 50 / 100 miles, the biggest dairy counties nearby,
   the season's weather, the state's 2026 forecast and the next satellite pictures of that spot
   (town and ZIP lookups use OpenStreetMap's geocoder from the browser; county names work offline).
-  **Briefing mode** (header button): an 8-step full-screen story on the live map for a short meeting
+  **Briefing mode** (header button): a 9-step full-screen story (8 if the scorecard cannot load) on the live map for a short meeting
   (arrow keys or Next; Esc to leave). Team names come from `board/team.json`.
   **What if a drought hits?** (layer): replay 2012/2020/2023 or pick a yield loss; the headline silage
   model's drought term (`board/drought.py`, same gamma as B-S6) adds the acres farmers would chop.
@@ -140,3 +140,10 @@ Plain-English model and folder names: `board/names.json`.
 starts the board on port 7860 and pulls both every 5 minutes (`BOARD_AUTOPULL`), rereading the models
 when anything changed. Open pages pick up new data within 2 minutes. Copy `Dockerfile` and `start.sh`
 into a new Docker Space and `SPACE_README.md` as its `README.md`.
+
+**Scorecard** (`/api/scorecard`, `board/scorecard.py`): the headline models A-G9 (grain) and B-S6
+(silage) graded once against NASS's 2025 final acres, next to a "same as last year" baseline (each
+state's NASS final for the year before, from the same file). Errors use the leaderboard formula
+(`errors_from_predictions`), so numbers match it. It also gives per-state 2025 misses, silage share
+of corn acres, error by year 2012-2025 and the Sep/Oct/Nov lead-time curve. The 2025 replay has no
+stored 80% ranges, so `lo80`, `hi80`, `inside80` and `inside80_rate` are null ("—").

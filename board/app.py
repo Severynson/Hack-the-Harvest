@@ -103,6 +103,13 @@ def drought_data(fresh: int = 0):
     return cached("drought", build, bool(fresh))
 
 
+@app.get("/api/scorecard")
+def scorecard_data(fresh: int = 0):
+    """Headline models graded against NASS 2025, with the same-as-last-year baseline (board/scorecard.py)."""
+    from board.scorecard import build_scorecard
+    return cached("scorecard", build_scorecard, bool(fresh))
+
+
 @app.get("/api/fields_md")
 def fields_md():
     """USDA's labeled Maryland test fields with their greenness series and the caveman call (board/build_fields.py)."""
